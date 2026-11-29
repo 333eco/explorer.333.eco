@@ -17,7 +17,7 @@
 //
 // The frame's words are the ruled ones, read from legal/clauses.json (vendored by legal.333.eco scripts/vendor-clauses.mjs): the
 // draft band (its host variant where one exists) and the AI line. Node built-ins only.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -74,10 +74,13 @@ const titleOf = (md) => (/^# (.+)$/m.exec(md)?.[1] ?? "").trim();
 
 /** The fragment a page shows: the band, the AI line, the text, then ONE line outside the text naming every version of it. */
 export function fragment({ host, doc, md, clauses }) {
-    return `<p class="draft-band" role="note">${esc(clauseOf(clauses, "draft-banner/en", host))}</p>\n`
+    // ⭐ `email_off`: Cloudflare's Email Obfuscation rewrites every address on a page it proxies into "[email protected]" + a script, so
+    //   the contact line was not on explorer.333.eco's served page and the release refused it (2026-11-28). A legal page shows its
+    //   addresses as written. The markers are HTML comments: no reader sees them, and the release's comparison drops comments.
+    return `<!--email_off-->\n<p class="draft-band" role="note">${esc(clauseOf(clauses, "draft-banner/en", host))}</p>\n`
         + `<p class="ai-line">${esc(clauseOf(clauses, "ai-disclosure/en", host))}</p>\n`
         + `<article class="legal-text">\n${mdToHtml(stripFrontmatter(md))}\n</article>\n`
-        + `<p class="legal-versions"><a href="https://legal.333.eco/${esc(host)}/${esc(doc)}/">Every version of this document, timestamped</a></p>\n`;
+        + `<p class="legal-versions"><a href="https://legal.333.eco/${esc(host)}/${esc(doc)}/">Every version of this document, timestamped</a></p>\n<!--/email_off-->\n`;
 }
 
 export const CSS = `:root{color-scheme:light dark;--bg:#fffdf8;--ink:#1d1b16;--dim:#5d574b;--line:#e4ddcc;--band:#fff3cd;--band-ink:#5c4400;--link:#5b3fa0}
@@ -113,7 +116,10 @@ export function selfCheck(md, html) {
 }
 
 // ── the command ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Run as a command, compared by REAL path: through a symlinked path (macOS /var → /private/var) a plain comparison failed and the
+// command did nothing and exited 0 (found by the L90 server leg, 2026-11-28).
+const isMain = (() => { try { return !!process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; } })();
+if (isMain) {
     const host = argOf("--host"), pagesDir = argOf("--pages"), moduleFile = argOf("--module"), css = argOf("--css");
     const docs = (argOf("--docs") ?? "terms,privacy").split(",").filter(Boolean), check = args.includes("--check");
     if (!host || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(host)) die("--host <host> is required (for example sign.333.eco)");
