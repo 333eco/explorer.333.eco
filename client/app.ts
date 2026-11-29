@@ -1041,6 +1041,8 @@ function nav(path: string) { history.pushState(null, "", path); window.scrollTo(
 document.addEventListener("click", (e) => {
     const a = (e.target as Element).closest?.("a");
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || a.target || a.hasAttribute("download") || a.origin !== location.origin) return;
+    // The terms and the privacy policy are static pages beside this app (L90, founder 2026-11-28): the browser loads them.
+    if (/^\/(terms|privacy)\/?$/.test(a.pathname)) return;
     e.preventDefault(); nav(a.pathname + a.search);
 });
 window.addEventListener("popstate", paint);

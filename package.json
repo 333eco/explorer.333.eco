@@ -3,7 +3,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "node scripts/build.mjs",
+        "build": "node scripts/check-clauses.mjs --dir legal && node scripts/legal-pages.mjs --host explorer.333.eco --pages public --css /legal-pages.css --check && node scripts/build.mjs",
         "test": "node scripts/check-invite.mjs && node scripts/check-ledger-memory.mjs && node scripts/check-stamped.mjs && node scripts/check-attachments.mjs && node scripts/check-legal.mjs && node scripts/check-analytics.mjs && node scripts/check-revoke.mjs",
         "drive": "node scripts/drive.mjs"
     },
