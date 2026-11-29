@@ -11,6 +11,9 @@
 //   node scripts/legal-pages.mjs --host <host> --module <file.mjs> [--docs terms,privacy]
 //        writes an ES module exporting LEGAL = { <doc>: { title, html } }: the fragment (the draft band, the AI line, the text, the
 //        link to every version) for a server to wrap in its own page shell.
+//   --script <src> (repeatable) and --beacon <token>: the page counts visits as the site's other pages do, so a privacy policy that says
+//        "every page" stays true of these pages too: the site's own script (`--script /analytics.js`), or Cloudflare Web Analytics with
+//        the site's token (`--beacon`, for a site that loads it inline). Neither adds a word to the text.
 //   add --check to either: compare with what is on disk instead of writing (exit 1 on drift: a hand edit or a stale render).
 // Every run also checks its own output the way legal.333.eco's release will: each piece of the markdown (a paragraph, a list item, a
 // table cell) must be found in the rendered page's text, and a planted one-word change must NOT be (the control). Exit 1 otherwise.
@@ -95,12 +98,14 @@ code{font-size:.92em;overflow-wrap:anywhere}li{margin:4px 0}.legal-versions{marg
 `;
 
 /** A standalone page around the fragment. */
-export function page({ host, doc, md, clauses, css }) {
+export function page({ host, doc, md, clauses, css, scripts = [], beacon = null }) {
     const title = titleOf(md) || doc;
     const style = css ? `<link rel="stylesheet" href="${esc(css)}">` : `<style>\n${CSS}</style>`;
+    const counts = scripts.map((s) => `<script src="${esc(s)}" defer></script>\n`).join("")
+        + (beacon ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${esc(beacon)}"}'></script>\n` : "");
     return `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n`
         + `<title>${esc(title)} · ${esc(host)}</title>\n<meta name="description" content="${esc(`${title} for ${host}. ${clauseOf(clauses, "draft-banner/en", host)}`)}">\n`
-        + `<link rel="canonical" href="https://${esc(host)}/${esc(doc)}/">\n${style}\n</head>\n<body>\n<main class="legal">\n`
+        + `<link rel="canonical" href="https://${esc(host)}/${esc(doc)}/">\n${style}\n${counts}</head>\n<body>\n<main class="legal">\n`
         + `<p class="crumb"><a href="/">${esc(host)}</a></p>\n${fragment({ host, doc, md, clauses })}</main>\n</body>\n</html>\n`;
 }
 
@@ -120,7 +125,10 @@ export function selfCheck(md, html) {
 // command did nothing and exited 0 (found by the L90 server leg, 2026-11-28).
 const isMain = (() => { try { return !!process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; } })();
 if (isMain) {
-    const host = argOf("--host"), pagesDir = argOf("--pages"), moduleFile = argOf("--module"), css = argOf("--css");
+    const host = argOf("--host"), pagesDir = argOf("--pages"), moduleFile = argOf("--module"), css = argOf("--css"), beacon = argOf("--beacon");
+    const scripts = args.flatMap((a, i) => (a === "--script" && args[i + 1] ? [args[i + 1]] : []));
+    if (beacon && !/^[0-9a-f]{32}$/.test(beacon)) die("--beacon <token> is a Cloudflare Web Analytics token: 32 hex characters");
+    if (scripts.some((s) => !/^\/[A-Za-z0-9._\/-]+\.js$/.test(s))) die("--script <src> is the site's own script, a path such as /analytics.js");
     const docs = (argOf("--docs") ?? "terms,privacy").split(",").filter(Boolean), check = args.includes("--check");
     if (!host || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(host)) die("--host <host> is required (for example sign.333.eco)");
     if (!pagesDir === !moduleFile) die("give exactly one of --pages <dir> or --module <file.mjs>");
@@ -135,7 +143,7 @@ if (isMain) {
         if (!existsSync(mdPath)) die(`legal/${doc}.md is missing`);
         const md = readFileSync(mdPath, "utf8");
         if (!/^# .+\n\n(Draft|Version) of \d{1,2} [A-Z][a-z]+ \d{4}\.\n/.test(md)) problems.push(`legal/${doc}.md: line 1 "# <Title>", line 2 blank, line 3 "Draft of D Month YYYY."`);
-        const html = pagesDir ? page({ host, doc, md, clauses, css }) : fragment({ host, doc, md, clauses });
+        const html = pagesDir ? page({ host, doc, md, clauses, css, scripts, beacon }) : fragment({ host, doc, md, clauses });
         const { missing, controlSeen } = selfCheck(md, html);
         if (missing.length) problems.push(`${doc}: ${missing.length} piece(s) of the text not on the page, first: ${missing[0].slice(0, 90)}`);
         if (!controlSeen) problems.push(`${doc}: the control failed (a planted change was not seen), so this check sees nothing`);
