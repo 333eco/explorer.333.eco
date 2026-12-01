@@ -1,8 +1,8 @@
 # Privacy policy
 
-Draft of 28 November 2026.
+Draft of 30 November 2026.
 
-This policy covers explorer.333.eco, B-Explorer, where anyone can check the public logs, the gratitude ledger's proofs, a B-Mail's signature and every legal document's versions, in their own browser. It is run by the organization that will be named in the final version. **Contact:** miss.aquarius@heartbank.ceo
+This policy covers explorer.333.eco, B-Explorer, where anyone can check the public logs, the gratitude ledger's proofs, a B-Mail's signature and every legal document's versions, in their own browser. It is run by Nhia Kou LLC. **Contact:** miss.aquarius@heartbank.ceo
 
 ## What this site keeps about you
 

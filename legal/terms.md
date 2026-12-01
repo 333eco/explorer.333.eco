@@ -1,8 +1,8 @@
 # Terms of use
 
-Draft of 28 November 2026.
+Draft of 30 November 2026.
 
-These terms are between you and the organization that operates explorer.333.eco, which will be named in the final version. They cover your use of this site; its privacy policy is published beside them at legal.333.eco.
+These terms are between you and Nhia Kou LLC, which operates explorer.333.eco. They cover your use of this site; its privacy policy is published beside them at legal.333.eco.
 
 ## What this site is
 
