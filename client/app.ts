@@ -11,6 +11,7 @@ import { EMPTY, bundleEntries, decodeMemory, encodeMemory, extend, rootOf, type 
 import { heldStamp, type Held } from "./stamped";
 import { h, isKm, leg, say, short, type Kid } from "./ui";
 import { fileBox, mayShow, type Received } from "./attachments";
+import { EMPTY_WORDS, areaOf, bmailState, fragmentOf } from "./bmail-tab";
 import { BY_KIND, ENROLLED, LIST_NOTE, NOTHING_REMOVED, REPORTED_BY, WHO, backed, readRevoke } from "./revoke";
 import { anchorOf, headerOf, hex, manifestTokens, otsDigest, sha256, type Anchor } from "./proofs";
 import * as proofs from "./proofs";
@@ -24,6 +25,9 @@ const LOG = "https://log.333.eco/origin/", INDEX = "https://corpus.333.eco/prove
 // other script runs (the analytics beacons load deferred), so no server, beacon or history entry keeps it (founder 2026-11-12).
 const BMAIL_HASH = location.pathname.replace(/\/+$/, "") === "/b-mail" ? location.hash.slice(1) : "";
 if (BMAIL_HASH) history.replaceState(null, "", location.pathname);
+// The fragment the B-Mail check reads: the one the page opened with, or a link pasted on the tab (A776). Held here, never in the address,
+// so a repaint (the language toggle) keeps the mail, and opening the tab from the menu starts it empty (nav).
+let bmailHash = BMAIL_HASH, bmailRun = 0;
 const view = { el: document.getElementById("view") as HTMLElement, replaceChildren(...kids: Kid[]) { this.el.replaceChildren(...(kids.filter(Boolean) as (Node | string)[])); } }; // a null handed to the DOM prints "null"
 const link = (href: string, ...kids: Kid[]) => h("a", { href, ...(href.startsWith("http") ? { rel: "noopener" } : {}) }, ...kids);
 const full = (s: string) => s.replace(/(.{4})/g, "$1 ").trim();
@@ -228,16 +232,29 @@ function results() {
  */
 // The files a reader chose on this page (./attachments), kept here so a repaint (the language toggle) keeps them. Never sent anywhere.
 const bmailFiles: Received[] = [];
+/**
+ * The field on the B-Mail tab (A776): a check link pasted here, whole or only its fragment, is handed to the check above as text.
+ * ⛔ It is never sent anywhere and never written to the address bar (the beacon records the address; see BMAIL_HASH).
+ */
+function bmailEmpty() {
+    const input = h("input", { type: "text", inputmode: "url", "aria-label": say(...EMPTY_WORDS.field), placeholder: "https://explorer.333.eco/b-mail#…", spellcheck: "false", autocomplete: "off", autocapitalize: "off", autocorrect: "off" }) as HTMLInputElement;
+    return h("form", { class: "ex-search", onsubmit: (e: Event) => { e.preventDefault(); const f = fragmentOf(input.value); if (!f) return input.focus(); bmailHash = f; bmailFiles.length = 0; paint(); } },
+        input, h("button", { class: "btn", type: "submit" }, say(...EMPTY_WORDS.button)));
+}
 async function bmailPage() {
-    const title = head(say("A B-Mail", "B-Mail មួយ"), say("The exact message that was signed, checked in your browser just now. Compare it with the mail you received.", "សារពិតប្រាកដដែលបានចុះហត្ថលេខា ដែលបានពិនិត្យក្នុងកម្មវិធីរុករករបស់អ្នកមុននេះ។ សូមប្រៀបធៀបវាជាមួយសំបុត្រដែលអ្នកបានទទួល។"));
-    view.replaceChildren(title, card(h("p", { role: "status" }, say("Checking this message…", "កំពុងពិនិត្យសារនេះ…"))));
-    const q = new URLSearchParams(BMAIL_HASH);
+    const run = ++bmailRun, q = new URLSearchParams(bmailHash);
     let text = "", proof: { index?: number; opening?: unknown } | null = null;
     try { text = new TextDecoder("utf-8", { fatal: true }).decode(unb64(q.get("m") ?? "")); } catch { /* below */ }
     try { proof = JSON.parse(new TextDecoder().decode(unb64(q.get("p") ?? ""))); } catch { /* the name is then not checked */ }
-    if (!text.startsWith("b-mail/v1\n")) return view.replaceChildren(title, card(leg(false, say("This link holds no B-Mail", "តំណនេះមិនមាន B-Mail ទេ"), say("Open it from the emblem in the mail.", "សូមបើកវាពីនិមិត្តសញ្ញានៅក្នុងសំបុត្រ។"))));
+    const state = bmailState(bmailHash, text);
+    // ⭐ A776: the tab opened with nothing loaded. ⛔ Never "none found", a count or a list: the page checks ONE mail the reader holds.
+    if (state === "empty") return view.replaceChildren(head(say(...EMPTY_WORDS.title), say(...EMPTY_WORDS.lede)), card(bmailEmpty(), h("p", { class: "fine" }, say(...EMPTY_WORDS.fine))));
+    const title = head(say("A B-Mail", "B-Mail មួយ"), say("The exact message that was signed, checked in your browser just now. Compare it with the mail you received.", "សារពិតប្រាកដដែលបានចុះហត្ថលេខា ដែលបានពិនិត្យក្នុងកម្មវិធីរុករករបស់អ្នកមុននេះ។ សូមប្រៀបធៀបវាជាមួយសំបុត្រដែលអ្នកបានទទួល។"));
+    // A link that is there but holds no B-Mail keeps its failure row; the field under it lets the reader paste the link again.
+    if (state === "no-bmail") return view.replaceChildren(title, card(leg(false, say("This link holds no B-Mail", "តំណនេះមិនមាន B-Mail ទេ"), say("Open it from the emblem in the mail.", "សូមបើកវាពីនិមិត្តសញ្ញានៅក្នុងសំបុត្រ។"))), card(bmailEmpty()));
+    view.replaceChildren(title, card(h("p", { role: "status" }, say("Checking this message…", "កំពុងពិនិត្យសារនេះ…"))));
     const l = await readLog();
-    if (route().name !== "bmail") return;
+    if (route().name !== "bmail" || run !== bmailRun) return;
     if (!l.ok) return view.replaceChildren(title, card(leg(false, say("The log didn't pass its check", "កំណត់ហេតុមិនបានឆ្លងការពិនិត្យទេ"), l.why ?? "")));
     const sha = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", enc(text))));
     let entry: any = l.entries.find((e) => e.t === "record" && e.claim?.sha256 === sha), waiting = false;
@@ -261,7 +278,7 @@ async function bmailPage() {
     const LABEL: Record<string, [string, string]> = { from: ["From", "ពី"], to: ["To", "ទៅ"], cc: ["Cc", "Cc"], subject: ["Subject", "ប្រធានបទ"], name: ["Signed as", "បានចុះហត្ថលេខាជា"], attachment: ["Attachment", "ឯកសារភ្ជាប់"] };
     const kv = lines.map((x) => /^([a-z]+): (.*)$/.exec(x)).filter((m): m is RegExpExecArray => !!m && m[1] in LABEL && (m[1] !== "name" || signedAs))
         .flatMap((m) => [h("dt", {}, LABEL[m[1]][isKm() ? 1 : 0]), h("dd", {}, m[1] === "attachment" ? m[2].replace(/^([0-9a-f]{12})[0-9a-f]+ /, "$1… ") : m[2])]);
-    if (route().name !== "bmail") return;
+    if (route().name !== "bmail" || run !== bmailRun) return;
     // The invitation, stated once, on this page and never in the mail (§b-mail-viral-loop; invite.ts says when it may show).
     const inviteAt = invitationFor(text, !!entry, !!gone);
     // The thank back (founder 2026-11-25, B-Mail thanks phase 3 (a)): only when the signer check above ran here and passed, to that name.
@@ -1031,13 +1048,16 @@ function route(): { name: "origin" } | { name: "bmail" } | { name: "ledger" } | 
 const CANT_OPEN = () => say("This page can't open that address", "ទំព័រនេះមិនអាចបើកអាសយដ្ឋាននោះបានទេ");
 async function unknownPage() { view.replaceChildren(head(CANT_OPEN()), card(h("p", {}, link("/origin", say("All records", "កំណត់ត្រាទាំងអស់"))))); }
 function paint() {
-    const r = route(), area = r.name === "unknown" ? "" : r.name === "ledger" ? "ledger" : r.name === "legal" || r.name === "legalVersion" ? "legal" : r.name === "corpus" || r.name === "doc" || (r.name === "view" && !r.src.startsWith(LOG)) ? "corpus" : "origin";
+    const r = route(), area = areaOf(r, LOG); // ./bmail-tab: /b-mail lights its own tab (A776), where it once lit B-Origin
     document.querySelectorAll<HTMLElement>("[data-nav]").forEach((a) => { if (a.dataset.nav === area) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-    document.title = r.name === "unknown" ? `${CANT_OPEN()} · B-Explorer` : area === "legal" ? `${LEGAL_TITLE()} · B-Explorer` : r.name === "ledger" ? `${say("Gratitude ledger", "បញ្ជីការដឹងគុណ")} · explorer.333.eco` : `${r.name === "view" ? say("A source file", "ឯកសារប្រភព") : r.name === "proof" ? say(`Proof of record #${r.index}`, `ភស្តុតាងនៃកំណត់ត្រា #${r.index}`) : r.name === "record" ? say(`Record #${r.index}`, `កំណត់ត្រា #${r.index}`) : area === "corpus" ? say("Corpus", "សារពើភ័ណ្ឌឯកសារ") : say("Records", "កំណត់ត្រា")} · B-Explorer`;
+    document.title = r.name === "unknown" ? `${CANT_OPEN()} · B-Explorer` : r.name === "bmail" ? "B-Mail · B-Explorer" : area === "legal" ? `${LEGAL_TITLE()} · B-Explorer` : r.name === "ledger" ? `${say("Gratitude ledger", "បញ្ជីការដឹងគុណ")} · explorer.333.eco` : `${r.name === "view" ? say("A source file", "ឯកសារប្រភព") : r.name === "proof" ? say(`Proof of record #${r.index}`, `ភស្តុតាងនៃកំណត់ត្រា #${r.index}`) : r.name === "record" ? say(`Record #${r.index}`, `កំណត់ត្រា #${r.index}`) : area === "corpus" ? say("Corpus", "សារពើភ័ណ្ឌឯកសារ") : say("Records", "កំណត់ត្រា")} · B-Explorer`;
     const run = r.name === "unknown" ? unknownPage() : r.name === "bmail" ? bmailPage() : r.name === "ledger" ? ledgerPage() : r.name === "legal" ? legalRoute(location.pathname, (p) => p.legalPage()) : r.name === "legalVersion" ? legalRoute(location.pathname, (p) => p.legalVersionPage(r.host, r.doc, r.id)) : r.name === "view" ? viewPage(r.src, r.entry) : r.name === "proof" ? proofPage(r.index) : r.name === "record" ? recordPage(r.index) : r.name === "doc" ? docPage(r.slug) : r.name === "corpus" ? corpusPage() : originPage();
     run.catch((e) => view.replaceChildren(card(leg(false, say("That didn't work", "វាមិនដំណើរការទេ"), String(e.message ?? e)))));
 }
-function nav(path: string) { history.pushState(null, "", path); window.scrollTo(0, 0); found = null; searchNote = ""; paint(); }
+function nav(path: string) {
+    if (path === "/b-mail") { bmailHash = ""; bmailFiles.length = 0; } // the tab, opened from the menu, starts empty (A776)
+    history.pushState(null, "", path); window.scrollTo(0, 0); found = null; searchNote = ""; paint();
+}
 document.addEventListener("click", (e) => {
     const a = (e.target as Element).closest?.("a");
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || a.target || a.hasAttribute("download") || a.origin !== location.origin) return;
