@@ -59,6 +59,8 @@ try {
     };
     const ev = async (expression) => { const r = await cdp("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true, userGesture: true }); if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 300)); return r.result.result.value; };
     for (const d of ["Page", "Runtime", "Log", "DOM"]) await cdp(`${d}.enable`);
+    // DRIVE_CPU=<rate> slows the page's CPU on purpose (A709, 2026-12-03): a wait that a fast page satisfies too early shows up here, not only on a loaded Mac.
+    if (process.env.DRIVE_CPU) { await cdp("Emulation.setCPUThrottlingRate", { rate: Number(process.env.DRIVE_CPU) }); console.log(`CPU slowed ${process.env.DRIVE_CPU}×`); }
     const until = async (expr, what) => { for (let t = 0; t < 25000; t += 150) { if (await ev(expr).catch(() => false)) return; await sleep(150); } throw new Error(`timed out waiting for ${what}: ${await ev("document.querySelector('main').innerText")}`); };
     const shot = async (name) => { await sleep(250); const { data } = (await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: true })).result; writeFileSync(join(out, name + ".png"), Buffer.from(data, "base64")); };
     const size = (w, h, mobile) => cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 2, mobile });
