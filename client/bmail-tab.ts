@@ -21,6 +21,12 @@ export function bmailState(fragment: string, text: string): "empty" | "no-bmail"
     return text.startsWith("b-mail/v1\n") ? "mail" : "no-bmail";
 }
 
+/** The fragment to hold when the address gains one (A776 (5), 2026-12-02): a check link pasted into the address bar on /b-mail changes
+ *  only the fragment, which never reloads the page. Only on /b-mail; anywhere else (/origin#find=…) it is not ours, so "". */
+export function hashToHold(pathname: string, hash: string): string {
+    return pathname.replace(/\/+$/, "") === "/b-mail" && hash.length > 1 ? hash.slice(1) : "";
+}
+
 /** A pasted check link, the full https://explorer.333.eco/b-mail#… or only its fragment, as the fragment the check reads. Whitespace is
  *  dropped first (a mail app may wrap a long link; base64url holds none). */
 export function fragmentOf(pasted: string): string {
@@ -28,12 +34,12 @@ export function fragmentOf(pasted: string): string {
     return at >= 0 ? s.slice(at + 1) : s;
 }
 
-/** The empty state's words, [English, Khmer]. "Open it from the emblem in the mail.", "Check" and the receipt's "never sent anywhere"
- *  are already this site's, Khmer included; the rest is our draft Khmer, for a native reader's review. */
+/** The empty state's words, [English, Khmer]. "Open it from the emblem in the mail." and "Check" are already this site's, Khmer
+ *  included; the rest is our draft Khmer, for a native reader's review. ⛔ No "never sent anywhere" line (ruled 2026-12-02): a check whose
+ *  link carries a proof asks 333.eco about the signed-as name, and the page after a check carries the honest fine print. */
 export const EMPTY_WORDS = {
     title: ["Check a B-Mail", "ពិនិត្យ B-Mail មួយ"],
     lede: ["A signed mail carries a link to its check. Open it from the emblem in the mail, or paste the link here.", "សំបុត្រដែលបានចុះហត្ថលេខាមានតំណទៅកាន់ការពិនិត្យរបស់វា។ សូមបើកវាពីនិមិត្តសញ្ញានៅក្នុងសំបុត្រ ឬបិទភ្ជាប់តំណនៅទីនេះ។"],
     field: ["The link from the mail", "តំណពីសំបុត្រ"],
     button: ["Check", "ពិនិត្យ"],
-    fine: ["The link is read on this device and never sent anywhere.", "តំណត្រូវបានអាននៅលើឧបករណ៍នេះ ហើយមិនដែលផ្ញើទៅកន្លែងណាទេ។"],
 } as const satisfies Record<string, readonly [string, string]>;

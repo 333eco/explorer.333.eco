@@ -11,7 +11,7 @@ import { EMPTY, bundleEntries, decodeMemory, encodeMemory, extend, rootOf, type 
 import { heldStamp, type Held } from "./stamped";
 import { h, isKm, leg, say, short, type Kid } from "./ui";
 import { fileBox, mayShow, type Received } from "./attachments";
-import { EMPTY_WORDS, areaOf, bmailState, fragmentOf } from "./bmail-tab";
+import { EMPTY_WORDS, areaOf, bmailState, fragmentOf, hashToHold } from "./bmail-tab";
 import { BY_KIND, ENROLLED, LIST_NOTE, NOTHING_REMOVED, REPORTED_BY, WHO, backed, readRevoke } from "./revoke";
 import { anchorOf, headerOf, hex, manifestTokens, otsDigest, sha256, type Anchor } from "./proofs";
 import * as proofs from "./proofs";
@@ -248,7 +248,7 @@ async function bmailPage() {
     try { proof = JSON.parse(new TextDecoder().decode(unb64(q.get("p") ?? ""))); } catch { /* the name is then not checked */ }
     const state = bmailState(bmailHash, text);
     // ⭐ A776: the tab opened with nothing loaded. ⛔ Never "none found", a count or a list: the page checks ONE mail the reader holds.
-    if (state === "empty") return view.replaceChildren(head(say(...EMPTY_WORDS.title), say(...EMPTY_WORDS.lede)), card(bmailEmpty(), h("p", { class: "fine" }, say(...EMPTY_WORDS.fine))));
+    if (state === "empty") return view.replaceChildren(head(say(...EMPTY_WORDS.title), say(...EMPTY_WORDS.lede)), card(bmailEmpty()));
     const title = head(say("A B-Mail", "B-Mail មួយ"), say("The exact message that was signed, checked in your browser just now. Compare it with the mail you received.", "សារពិតប្រាកដដែលបានចុះហត្ថលេខា ដែលបានពិនិត្យក្នុងកម្មវិធីរុករករបស់អ្នកមុននេះ។ សូមប្រៀបធៀបវាជាមួយសំបុត្រដែលអ្នកបានទទួល។"));
     // A link that is there but holds no B-Mail keeps its failure row; the field under it lets the reader paste the link again.
     if (state === "no-bmail") return view.replaceChildren(title, card(leg(false, say("This link holds no B-Mail", "តំណនេះមិនមាន B-Mail ទេ"), say("Open it from the emblem in the mail.", "សូមបើកវាពីនិមិត្តសញ្ញានៅក្នុងសំបុត្រ។"))), card(bmailEmpty()));
@@ -1066,6 +1066,14 @@ document.addEventListener("click", (e) => {
     e.preventDefault(); nav(a.pathname + a.search);
 });
 window.addEventListener("popstate", paint);
+// A776 (5), 2026-12-02: a check link pasted into the address bar on /b-mail changes only the fragment, so the page never reloads. Held and
+// cleared from the address exactly as at load (the beacon records the address), then the same check runs. ⛔ Never pushState.
+window.addEventListener("hashchange", () => {
+    const f = hashToHold(location.pathname, location.hash);
+    if (!f) return;
+    history.replaceState(null, "", location.pathname);
+    bmailHash = f; bmailFiles.length = 0; paint();
+});
 const langs = Array.from(document.querySelectorAll<HTMLButtonElement>("button[data-lang]"));
 const showLang = () => langs.forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.lang === document.documentElement.lang)));
 langs.forEach((x) => x.addEventListener("click", () => { document.documentElement.lang = x.dataset.lang!; try { localStorage.setItem("hb_lang", x.dataset.lang!); } catch { /* the choice just isn't kept */ } showLang(); paint(); }));

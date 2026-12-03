@@ -75,11 +75,15 @@ if (m) {
     const careless = [["No mails found", "រកមិនឃើញសំបុត្រទេ"], ["Search your mails", "ស្វែងរកសំបុត្ររបស់អ្នក"], ["3 mails", "សំបុត្រ ៣"]];
     const caught = careless.filter(([en, km]) => BARRED_EN.test(en) && BARRED_KM.test(km)).length;
     must(caught === careless.length, `control: the word rule catches ${caught} of ${careless.length} careless empty states, in both languages`);
-    // The Khmer the site already has is reused byte for byte: the emblem sentence, the button, and the receipt's "never sent anywhere".
+    // The Khmer the site already has is reused byte for byte: the emblem sentence and the button.
     const app = readFileSync(client + "app.ts", "utf8");
     must(m.EMPTY_WORDS.lede[1].includes("សូមបើកវាពីនិមិត្តសញ្ញានៅក្នុងសំបុត្រ") && app.includes('"សូមបើកវាពីនិមិត្តសញ្ញានៅក្នុងសំបុត្រ។"'), "the lede reuses the site's own Khmer for \"Open it from the emblem in the mail\"");
     must(app.includes(`say("Check", "${m.EMPTY_WORDS.button[1]}")`) && m.EMPTY_WORDS.button[0] === "Check", "the button reuses the ledger's \"Check\", ពិនិត្យ");
-    must(app.includes("ហើយមិនដែលផ្ញើទៅកន្លែងណាទេ។") && m.EMPTY_WORDS.fine[1].endsWith("ហើយមិនដែលផ្ញើទៅកន្លែងណាទេ។"), "the fine line reuses the receipt's Khmer for \"never sent anywhere\"");
+    // ⛔ Ruled 2026-12-02: no "never sent anywhere" line on the tab (a check whose link carries a proof asks 333.eco about the signed-as
+    //   name). Absent from the words and from the page's code; the control is the receipt's own line, which the same probe still sees.
+    const tab = readFileSync(client + "bmail-tab.ts", "utf8"), NEVER_SENT = /link is read on this device|តំណត្រូវបានអាននៅលើឧបករណ៍នេះ/;
+    must(!("fine" in m.EMPTY_WORDS) && !words.some(([, pair]) => pair.some((x) => /never sent|មិនដែលផ្ញើ/.test(x))) && !NEVER_SENT.test(app) && !NEVER_SENT.test(tab), "the tab makes no \"never sent anywhere\" promise, in either language");
+    must(/never sent anywhere/.test(app) && /មិនដែលផ្ញើទៅកន្លែងណាទេ/.test(app), "control: the same probe sees the receipt's own \"never sent anywhere\" line");
 
     // ⛔ The pasted link never reaches the network or the address bar: neither the module nor the page's empty state names a way to.
     const NET = /\bfetch\b|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\bhistory\b|\blocation\b|\bimport\s*\(|navigator\./;
@@ -88,5 +92,37 @@ if (m) {
     must(!!empty && !NET.test(empty.replace(/\/\/.*$/gm, "")), "app.ts bmailEmpty (the field and its paste) names none either");
     must(NET.test("history.replaceState(null, '', '#' + x)") && NET.test("fetch(u)"), "control: the same rule sees a write to the address bar, and a fetch");
     must(/area = areaOf\(r, LOG\)/.test(app) && /bmailState\(/.test(app), "app.ts paints with areaOf and decides /b-mail with bmailState");
+
+    // A776 (5), 2026-12-02: a check link pasted into the address bar on /b-mail changes only the fragment (no reload). Held only there.
+    const HASHES = [
+        ["/b-mail gaining a fragment: held, without its #", ["/b-mail", "#m=YS1t"], "m=YS1t"],
+        ["/b-mail/ (a trailing slash) is the same page", ["/b-mail/", "#m=YS1t"], "m=YS1t"],
+        ["/b-mail with the fragment taken away: nothing to hold", ["/b-mail", ""], ""],
+        ["a bare # holds nothing", ["/b-mail", "#"], ""],
+        ["/origin#find=… is not ours: nothing held", ["/origin", "#find=" + "0".repeat(64)], ""],
+        ["a record's page: nothing held", ["/origin/3", "#m=YS1t"], ""],
+    ];
+    for (const [why, args, want] of HASHES) { const got = typeof m.hashToHold === "function" ? m.hashToHold(...args) : "(no hashToHold)"; must(got === want, `address bar: ${why}${got === want ? "" : ` (got ${JSON.stringify(got)})`}`); }
+    const holds = (f) => HASHES.filter(([, args, want]) => f(...args) !== want).length;
+    const anyRoute = holds((p, h) => h.slice(1)), exact = holds((p, h) => (p === "/b-mail" ? h.slice(1) : ""));
+    must(anyRoute >= 2 && exact >= 1, `control: "hold any fragment" fails ${anyRoute}, and "/b-mail exactly" fails ${exact}, of ${HASHES.length} cases`);
+    // The listener in app.ts: on hashchange it asks hashToHold, clears the address exactly as at load (replaceState to the path), holds
+    // the fragment in bmailHash and repaints; ⛔ never pushState. The careless versions each break one of those and must fail the rule.
+    const listens = (src) => {
+        const b = /addEventListener\("hashchange", \(\) => \{[\s\S]*?\n\}\);/.exec(src)?.[0] ?? "";
+        const clear = b.indexOf('history.replaceState(null, "", location.pathname)'), hold = b.indexOf("bmailHash = f"), run = b.indexOf("paint()");
+        return !!b && /const f = hashToHold\(location\.pathname, location\.hash\);\s*if \(!f\) return;/.test(b) && clear > 0 && hold > clear && run > hold && !/pushState|location\.hash\s*=|location\.(assign|replace)\(/.test(b);
+    };
+    must(listens(app), "app.ts, on hashchange: asks hashToHold, clears the address with replaceState, holds the fragment, runs the check, never pushState");
+    const GOOD = /addEventListener\("hashchange", \(\) => \{[\s\S]*?\n\}\);/.exec(app)?.[0] ?? "";
+    const CARELESS = [
+        ["one that pushes a new entry", GOOD.replace('history.replaceState(null, "", location.pathname)', 'history.pushState(null, "", location.pathname)')],
+        ["one that leaves the fragment in the address", GOOD.replace('history.replaceState(null, "", location.pathname);', "")],
+        ["one that holds any route's fragment", GOOD.replace("hashToHold(location.pathname, location.hash)", "location.hash.slice(1)")],
+        ["one that never runs the check", GOOD.replace("paint()", "void 0")],
+        ["no listener at all", ""],
+    ];
+    const missed = CARELESS.filter(([, src]) => listens(src)).map(([why]) => why);
+    must(!!GOOD && missed.length === 0, `control: the rule refuses ${CARELESS.length - missed.length} of ${CARELESS.length} careless listeners${missed.length ? ` (passed: ${missed.join("; ")})` : ""}`);
 }
 process.exit(code);

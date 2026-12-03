@@ -533,26 +533,33 @@ try {
     {   // The B-Mail tab (A776; founder 2026-12-01: "3: approve B-Agreement tab and B-Mail tab"). From the menu, with nothing loaded: its
         // empty state, lit as its own tab, never a failure row, a count or a list. A check link pasted in its field runs the same check,
         // and the link never leaves the page: no request carries it, the address bar never holds it, and no history entry is added.
+        // ⚠️ Chrome keeps at most 50 entries, and by here this tab has more, so history.length cannot grow: whether the PAGE adds an entry
+        //   is counted on pushState itself, and what the entries hold is read from Chrome's own list (Page.getNavigationHistory).
+        const pushes = () => ev(`(()=>{if(!window.__pw){const p=history.pushState;history.pushState=function(){window.__pushes++;return p.apply(this,arguments)};window.__pw=1}window.__pushes=0})()`);
+        const entriesHold = async (s) => { const r = (await cdp("Page.getNavigationHistory")).result; return { any: r.entries.some((e) => e.url.includes(s)), now: r.entries[r.currentIndex].url }; };
         const main = "document.querySelector('main').innerText", paste = (v) => ev(`(()=>{const i=document.querySelector('main form input');i.value=${JSON.stringify(v)};i.form.requestSubmit();})()`);
         await size(390, 844, true); await go("/origin"); await until(`/all checked/.test(${main})`, "the records before the B-Mail tab");
         await ev(`document.querySelector('[data-nav=bmail]').click()`); await until(`location.pathname==='/b-mail' && /Check a B-Mail/.test(${main})`, "the B-Mail tab, opened from the menu");
         const empty = await body();
-        must(/carries a link to its check/.test(empty) && /emblem in the mail/.test(empty) && /never sent anywhere/.test(empty), "the B-Mail tab: what a signed mail carries, where to open it, and that the link is never sent");
+        must(/carries a link to its check/.test(empty) && /emblem in the mail/.test(empty), "the B-Mail tab: what a signed mail carries, and where to open it");
+        // ⛔ Ruled 2026-12-02: no "never sent anywhere" line here (a check whose link carries a proof asks 333.eco about the signed-as name).
+        must(!/never sent|link is read on this device/i.test(empty), "the B-Mail tab makes no \"never sent anywhere\" promise");
         must(!/holds no B-Mail|No record|\bnone\b|found|\bno mails?\b|\d/i.test(empty), "the B-Mail tab: no failure row, no 'none found', no count");
         must(await ev(`document.querySelector('[data-nav=bmail]').getAttribute('aria-current')==='page' && !document.querySelector('[data-nav=origin]').hasAttribute('aria-current') && document.title==='B-Mail · B-Explorer'`), "the B-Mail tab is the current one (not B-Origin), and the page is named B-Mail · B-Explorer");
         must(await ev(`parseFloat(getComputedStyle(document.querySelector('main form input')).fontSize)>=16`), "its field's text is at least 16px (no zoom on an iPhone)");
         await shot("32-bmail-tab-empty"); await noSideways("the B-Mail tab");
         await ev(`document.querySelector('button[data-lang=km]').click()`); await until(`document.documentElement.lang==='km' && /ពិនិត្យ B-Mail មួយ/.test(${main})`, "the B-Mail tab in Khmer");
-        must(await ev(`document.querySelector('[data-nav=bmail]').textContent==='B-Mail'`) && !/ឃើញ|គ្មាន/.test(await body()), "in Khmer: the tab still reads B-Mail (a mark), and no 'none found'"); await shot("33-bmail-tab-km"); await noSideways("the B-Mail tab in Khmer");
+        must(await ev(`document.querySelector('[data-nav=bmail]').textContent==='B-Mail'`) && !/ឃើញ|គ្មាន|មិនដែលផ្ញើ/.test(await body()), "in Khmer: the tab still reads B-Mail (a mark), no 'none found', no 'never sent'"); await shot("33-bmail-tab-km"); await noSideways("the B-Mail tab in Khmer");
         await ev(`document.querySelector('button[data-lang=en]').click()`); await until(`document.documentElement.lang==='en' && /Check a B-Mail/.test(${main})`, "the B-Mail tab in English again");
         // A mail never signed, pasted as the whole check link: the same check as from the emblem, and nothing sent with it.
         const m = Buffer.from("b-mail/v1\nfrom: A <a@x.test>\nto: b@x.test\nsubject: pasted on the B-Mail tab\n\nHello.\n").toString("base64url");
-        const hist = await ev("history.length"); await cdp("Network.enable"); sent.length = 0;
+        const hist = await ev("history.length"); await pushes(); await cdp("Network.enable"); sent.length = 0;
         await paste(`https://explorer.333.eco/b-mail#m=${m.slice(0, 40)}\n${m.slice(40)}`); await until(`/No record of this exact message/.test(${main})`, "a pasted link, checked");
         must(true, "a pasted check link (wrapped across two lines) runs the same check: no record of this exact message");
         const carried = () => sent.filter((x) => x.includes(m.slice(0, 24)) || x.includes("pasted on the B-Mail tab"));
         must(sent.length > 0 && carried().length === 0, `no request carries the pasted link (${sent.length} requests seen)`);
-        must((await ev("location.href")) === "http://localhost:8798/b-mail" && (await ev("history.length")) === hist, "the address bar never holds it, and no history entry is added");
+        const pasted = await entriesHold(m.slice(0, 24));
+        must((await ev("location.href")) === "http://localhost:8798/b-mail" && (await ev("history.length")) === hist && (await ev("window.__pushes")) === 0 && !pasted.any, "the address bar never holds it, no entry holds it, and the page adds no history entry");
         await ev(`document.querySelector('button[data-lang=km]').click()`); await until(`document.documentElement.lang==='km' && /គ្មានកំណត់ត្រានៃសារពិតប្រាកដនេះទេ/.test(${main})`, "the pasted mail, kept through the language toggle");
         must(true, "the language toggle keeps the pasted mail"); await ev(`document.querySelector('button[data-lang=en]').click()`);
         await ev(`fetch('/probe?${m.slice(0, 24)}').catch(()=>{})`); await sleep(300);
@@ -563,6 +570,30 @@ try {
         await paste("https://explorer.333.eco/b-mail#m=aGVsbG8"); await until(`/This link holds no B-Mail/.test(${main}) && document.querySelector('main form input')`, "a pasted link that holds no B-Mail");
         must(true, "a pasted link that holds no B-Mail gets the failure row, and the field stays under it");
         await shot("34-bmail-tab-no-bmail"); await noSideways("the failure row with its field");
+        // A776 (5), 2026-12-02: a check link pasted into the ADDRESS BAR on /b-mail changes only the fragment, which never reloads the page.
+        // The page holds it, clears it from the address as at load, and runs the same check; it adds no history entry of its own.
+        const typed = Buffer.from("b-mail/v1\nfrom: A <a@x.test>\nto: b@x.test\nsubject: typed into the address bar\n\nHello.\n").toString("base64url");
+        const inAddress = `/No record of this exact message/.test(${main})`;
+        await ev(`document.querySelector('[data-nav=bmail]').click()`); await until(`/Check a B-Mail/.test(${main}) && !/holds no B-Mail/.test(${main})`, "the tab, empty, before the address bar");
+        await cdp("Network.enable"); sent.length = 0;
+        let h0 = await ev("history.length"); await pushes(); await ev(`location.replace('#m=${typed}')`); await until(inAddress, "a link put in the address bar (replacing the entry)");
+        let held = await entriesHold(typed.slice(0, 24));
+        must((await ev("location.href")) === "http://localhost:8798/b-mail" && held.now === "http://localhost:8798/b-mail" && !held.any && (await ev("history.length")) === h0 && (await ev("window.__pushes")) === 0, "the address bar on /b-mail: the check ran, the address is back to /b-mail with no fragment, no entry holds it, and history did not grow (the page pushed nothing)");
+        must(!sent.some((x) => x.includes(typed.slice(0, 24)) || x.includes("typed into the address bar")), `and no request carried it (${sent.length} requests seen)`);
+        // As a person does it (location.hash =, as typing in the bar): the browser itself adds one entry, which the page then rewrites to
+        // /b-mail; the page adds none of its own (never pushState).
+        await ev(`document.querySelector('[data-nav=bmail]').click()`); await until(`/Check a B-Mail/.test(${main})`, "the tab, empty again");
+        await pushes(); await ev(`location.hash='m=${typed}'`); await until(inAddress, "a link typed into the address bar");
+        held = await entriesHold(typed.slice(0, 24));
+        must((await ev("location.href")) === "http://localhost:8798/b-mail" && held.now === "http://localhost:8798/b-mail" && !held.any && (await ev("window.__pushes")) === 0, "typed in the bar: checked, the fragment cleared from the address and from every entry, and the page pushed nothing");
+        await cdp("Network.disable");
+        // CONTROL: the same page with its hashchange listener never registered (a script run before app.js drops it): the same probes see
+        // the fragment stay in the address and in an entry, and no check run.
+        const { identifier } = (await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `{const a=EventTarget.prototype.addEventListener;EventTarget.prototype.addEventListener=function(t,...r){if(this===window&&t==='hashchange')return;return a.call(this,t,...r)}}` })).result;
+        await go("/b-mail"); await until(`/Check a B-Mail/.test(${main})`, "the tab without the listener");
+        await ev(`location.replace('#m=${typed}')`); await sleep(1000); held = await entriesHold(typed.slice(0, 24));
+        must((await ev("location.hash")).length > 1 && held.any && !(await ev(inAddress)), "CONTROL: without the listener the same probes see the fragment stay in the address and its entry, and no check run");
+        await cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier });
         // A new document before the next B-Mail: from /b-mail, a link that differs only after # would not reload (see below).
         await go("/origin"); await until(`/all checked/.test(${main})`, "the records after the B-Mail tab");
     }
