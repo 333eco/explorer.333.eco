@@ -3,7 +3,7 @@
  * ⛔ No ranking, no counters that climb, no rates. ⛔ No word about outside witnesses until they exist (A515). The gratitude ledger shows proofs only (ledger SPEC §4.4). DRAFT Khmer (ours).
  */
 // @ts-expect-error the published verifier ships no types
-import { auditLog, checkCheckpoint, checkOts, checkpointBody, checkReveal, checkTimestamp, checkWitnessSignature, findRecords, hashLeaf, packRecord, readEntries, treeRoot, verifyPack } from "@333eco/origin-verify";
+import { auditLog, canonical, checkCheckpoint, checkOts, checkpointBody, checkReveal, checkTimestamp, checkWitnessSignature, findRecords, hashLeaf, packRecord, readEntries, treeRoot, verifyPack } from "@333eco/origin-verify";
 import ledgerTrust from "./ledger-trust";
 import { matchWaiting, readWaiting as readWaitingFrom } from "./waiting";
 import { INVITE_HREF, SIGN_HREF, invitationFor, maySign, thankFor, thankHref, thankWords } from "./invite";
@@ -12,6 +12,7 @@ import { heldStamp, type Held } from "./stamped";
 import { h, isKm, leg, say, short, type Kid } from "./ui";
 import { fileBox, mayShow, type Received } from "./attachments";
 import { EMPTY_WORDS, areaOf, bmailState, fragmentOf, hashToHold } from "./bmail-tab";
+import { hashToHoldAgreement } from "./agreement-hash";
 import { BY_KIND, ENROLLED, LIST_NOTE, NOTHING_REMOVED, REPORTED_BY, WHO, backed, readRevoke } from "./revoke";
 import { anchorOf, headerOf, hex, manifestTokens, otsDigest, sha256, type Anchor } from "./proofs";
 import * as proofs from "./proofs";
@@ -28,6 +29,11 @@ if (BMAIL_HASH) history.replaceState(null, "", location.pathname);
 // The fragment the B-Mail check reads: the one the page opened with, or a link pasted on the tab (A776). Held here, never in the address,
 // so a repaint (the language toggle) keeps the mail, and opening the tab from the menu starts it empty (nav).
 let bmailHash = BMAIL_HASH, bmailRun = 0;
+// A B-Agreement's check link carries the agreement and both proofs in the FRAGMENT: held and cleared exactly as the B-Mail's above, before any
+// other script runs (roadmap A616 M4b). ⛔ The beacon posts the whole address, so an agreement left in it would reach a server.
+const AGREEMENT_HASH = location.pathname.replace(/\/+$/, "") === "/agreement" ? location.hash.slice(1) : "";
+if (AGREEMENT_HASH) history.replaceState(null, "", location.pathname);
+let agreementHash = AGREEMENT_HASH, agreementRun = 0;
 const view = { el: document.getElementById("view") as HTMLElement, replaceChildren(...kids: Kid[]) { this.el.replaceChildren(...(kids.filter(Boolean) as (Node | string)[])); } }; // a null handed to the DOM prints "null"
 const link = (href: string, ...kids: Kid[]) => h("a", { href, ...(href.startsWith("http") ? { rel: "noopener" } : {}) }, ...kids);
 const full = (s: string) => s.replace(/(.{4})/g, "$1 ").trim();
@@ -109,7 +115,7 @@ function bitcoinRow(out: { bitcoin: { height: number; time: string }[]; bitcoinU
     return null;
 }
 interface Entry { t: string; index: number; witnessedAt?: string; target?: number; claim?: { sha256: string; source: string; rights?: string; tool: string; mime: string; declared: boolean } }
-interface Log { ok: boolean; why?: string; size: number; entries: Entry[]; stamps: { tsa?: number[]; ots?: number[] } }
+interface Log { ok: boolean; why?: string; size: number; entries: Entry[]; stamps: { tsa?: number[]; ots?: number[] }; get?: (p: string) => Promise<Uint8Array | null> }
 let logCache: Log | null = null, shown = PAGE, shownRevokes = PAGE, found: { how: string; index: number; distance?: number; waiting?: boolean; signer?: { ok: boolean | null; text: string; fine?: string } }[] | null = null, searchNote = "";
 /**
  * A B-Mail chosen WITH its proof (A607 point 3): the proof names the passkey that signed; the signed text names the sender's @name;
@@ -160,7 +166,7 @@ async function readLog(): Promise<Log> {
         if (!audit.ok) out = { ok: false, why: audit.why, size: 0, entries: [], stamps: {} };
         else {
             const raw: Uint8Array[] = await readEntries(get, audit.size), idx = await get("stamps/index.json");
-            out = { ok: true, size: audit.size, entries: raw.map((e) => JSON.parse(text(e))), stamps: idx ? JSON.parse(text(idx)) : {} };
+            out = { ok: true, size: audit.size, entries: raw.map((e) => JSON.parse(text(e))), stamps: idx ? JSON.parse(text(idx)) : {}, get };
         }
     } catch (e) { out = { ok: false, why: (e as Error).message, size: 0, entries: [], stamps: {} }; }
     if (out.ok) logCache = out;
@@ -1024,10 +1030,32 @@ async function legalRoute(at: string, open: (p: LegalPages) => Promise<void>) {
     if (location.pathname === at) await open(p);
 }
 
+/* ─────────────── B-Agreement (roadmap A616 M4b) ───────────────
+   Its words and rules are ./agreement-words and ./agreement-tab; its page is its own chunk, agreement-tab.js, imported only when /agreement
+   opens (the first load stood at its budget), at an address hashed like the Legal tab's. The verifier is handed over, not downloaded twice.
+   The held link lives in `agreementHash` (set at load and on a paste or a pasted address, never in the address bar), so a repaint keeps it. */
+declare const AGREEMENT_CHUNK: string;
+type AgreementPages = ReturnType<typeof import("./agreement-page").agreementPage>;
+let agreementPages: AgreementPages | null = null, agreementLoading: Promise<AgreementPages> | null = null;
+const loadAgreement = () => (agreementLoading ??= (import(AGREEMENT_CHUNK) as Promise<typeof import("./agreement-page")>)
+    .then((m) => (agreementPages = m.agreementPage({ view, card, head, readLog, trust, verifier: { canonical, checkReveal, checkWitnessSignature, readEntries }, n, when,
+        hold: (f) => { agreementHash = f; paint(); } })))
+    .catch((e) => { agreementLoading = null; throw e; }));
+async function agreementRoute() {
+    const mine = ++agreementRun;
+    const at = agreementHash;
+    if (at && !agreementPages) view.replaceChildren(head(say("A B-Agreement", "B-Agreement មួយ")), card(h("p", { role: "status" }, say("Checking…", "កំពុងពិនិត្យ…")))); // while the chunk loads
+    const p = await loadAgreement();
+    const still = () => route().name === "agreement" && mine === agreementRun;
+    if (!still()) return;
+    await p.page(at, still);
+}
+
 /* ─────────────── Pages ─────────────── */
-function route(): { name: "origin" } | { name: "bmail" } | { name: "ledger" } | { name: "legal" } | { name: "legalVersion"; host: string | null; doc: string; id: string | null } | { name: "record"; index: number } | { name: "proof"; index: number } | { name: "view"; src: string; entry: number | null } | { name: "corpus" } | { name: "doc"; slug: string } | { name: "unknown" } {
+function route(): { name: "origin" } | { name: "bmail" } | { name: "agreement" } | { name: "ledger" } | { name: "legal" } | { name: "legalVersion"; host: string | null; doc: string; id: string | null } | { name: "record"; index: number } | { name: "proof"; index: number } | { name: "view"; src: string; entry: number | null } | { name: "corpus" } | { name: "doc"; slug: string } | { name: "unknown" } {
     const p = location.pathname.replace(/\/+$/, "");
     if (p === "/b-mail") return { name: "bmail" };
+    if (p === "/agreement") return { name: "agreement" };
     const rec = /^\/origin\/(\d{1,12})$/.exec(p), doc = /^\/corpus\/([a-z0-9-]+)$/.exec(p);
     const prf = /^\/origin\/(\d{1,12})\/proof$/.exec(p);
     if (prf) return { name: "proof", index: Number(prf[1]) };
@@ -1050,12 +1078,13 @@ async function unknownPage() { view.replaceChildren(head(CANT_OPEN()), card(h("p
 function paint() {
     const r = route(), area = areaOf(r, LOG); // ./bmail-tab: /b-mail lights its own tab (A776), where it once lit B-Origin
     document.querySelectorAll<HTMLElement>("[data-nav]").forEach((a) => { if (a.dataset.nav === area) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-    document.title = r.name === "unknown" ? `${CANT_OPEN()} · B-Explorer` : r.name === "bmail" ? "B-Mail · B-Explorer" : area === "legal" ? `${LEGAL_TITLE()} · B-Explorer` : r.name === "ledger" ? `${say("Gratitude ledger", "បញ្ជីការដឹងគុណ")} · explorer.333.eco` : `${r.name === "view" ? say("A source file", "ឯកសារប្រភព") : r.name === "proof" ? say(`Proof of record #${r.index}`, `ភស្តុតាងនៃកំណត់ត្រា #${r.index}`) : r.name === "record" ? say(`Record #${r.index}`, `កំណត់ត្រា #${r.index}`) : area === "corpus" ? say("Corpus", "សារពើភ័ណ្ឌឯកសារ") : say("Records", "កំណត់ត្រា")} · B-Explorer`;
-    const run = r.name === "unknown" ? unknownPage() : r.name === "bmail" ? bmailPage() : r.name === "ledger" ? ledgerPage() : r.name === "legal" ? legalRoute(location.pathname, (p) => p.legalPage()) : r.name === "legalVersion" ? legalRoute(location.pathname, (p) => p.legalVersionPage(r.host, r.doc, r.id)) : r.name === "view" ? viewPage(r.src, r.entry) : r.name === "proof" ? proofPage(r.index) : r.name === "record" ? recordPage(r.index) : r.name === "doc" ? docPage(r.slug) : r.name === "corpus" ? corpusPage() : originPage();
+    document.title = r.name === "unknown" ? `${CANT_OPEN()} · B-Explorer` : r.name === "bmail" ? "B-Mail · B-Explorer" : r.name === "agreement" ? "B-Agreement · B-Explorer" : area === "legal" ? `${LEGAL_TITLE()} · B-Explorer` : r.name === "ledger" ? `${say("Gratitude ledger", "បញ្ជីការដឹងគុណ")} · explorer.333.eco` : `${r.name === "view" ? say("A source file", "ឯកសារប្រភព") : r.name === "proof" ? say(`Proof of record #${r.index}`, `ភស្តុតាងនៃកំណត់ត្រា #${r.index}`) : r.name === "record" ? say(`Record #${r.index}`, `កំណត់ត្រា #${r.index}`) : area === "corpus" ? say("Corpus", "សារពើភ័ណ្ឌឯកសារ") : say("Records", "កំណត់ត្រា")} · B-Explorer`;
+    const run = r.name === "unknown" ? unknownPage() : r.name === "bmail" ? bmailPage() : r.name === "agreement" ? agreementRoute() : r.name === "ledger" ? ledgerPage() : r.name === "legal" ? legalRoute(location.pathname, (p) => p.legalPage()) : r.name === "legalVersion" ? legalRoute(location.pathname, (p) => p.legalVersionPage(r.host, r.doc, r.id)) : r.name === "view" ? viewPage(r.src, r.entry) : r.name === "proof" ? proofPage(r.index) : r.name === "record" ? recordPage(r.index) : r.name === "doc" ? docPage(r.slug) : r.name === "corpus" ? corpusPage() : originPage();
     run.catch((e) => view.replaceChildren(card(leg(false, say("That didn't work", "វាមិនដំណើរការទេ"), String(e.message ?? e)))));
 }
 function nav(path: string) {
     if (path === "/b-mail") { bmailHash = ""; bmailFiles.length = 0; } // the tab, opened from the menu, starts empty (A776)
+    if (path === "/agreement") agreementHash = ""; // so does the B-Agreement tab (A616 M4b)
     history.pushState(null, "", path); window.scrollTo(0, 0); found = null; searchNote = ""; paint();
 }
 document.addEventListener("click", (e) => {
@@ -1073,6 +1102,13 @@ window.addEventListener("hashchange", () => {
     if (!f) return;
     history.replaceState(null, "", location.pathname);
     bmailHash = f; bmailFiles.length = 0; paint();
+});
+// A616 M4b: the same for /agreement, its own listener so /b-mail's stays exactly as it is. ⛔ Never pushState.
+window.addEventListener("hashchange", () => {
+    const f = hashToHoldAgreement(location.pathname, location.hash);
+    if (!f) return;
+    history.replaceState(null, "", location.pathname);
+    agreementHash = f; paint();
 });
 const langs = Array.from(document.querySelectorAll<HTMLButtonElement>("button[data-lang]"));
 const showLang = () => langs.forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.lang === document.documentElement.lang)));

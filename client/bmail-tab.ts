@@ -8,6 +8,7 @@
 export function areaOf(r: { name: string; src?: string }, log: string): string {
     if (r.name === "unknown") return "";
     if (r.name === "bmail") return "bmail";
+    if (r.name === "agreement") return "agreement";
     if (r.name === "ledger") return "ledger";
     if (r.name === "legal" || r.name === "legalVersion") return "legal";
     if (r.name === "corpus" || r.name === "doc" || (r.name === "view" && !(r.src ?? "").startsWith(log))) return "corpus";
