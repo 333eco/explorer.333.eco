@@ -35,7 +35,7 @@ try {
         if (d.id) { wait.get(d.id)?.(d); wait.delete(d.id); }
         if (d.method === "Network.requestWillBeSent") sent.push(`${d.params.request.url} ${d.params.request.postData ?? ""}`); // every request the page makes, while Network is on
         if (d.method === "Runtime.exceptionThrown") errors.push(d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text);
-        if (d.method === "Log.entryAdded" && d.params.entry.level === "error" && !/analytics|cloudflareinsights|api\/track|favicon|raw\.githubusercontent\.com\/.*(timestamps\/manifests|\.r\d+\.ots)|api\.github\.com|mempool\.space|zenodo\.org|archive\.org|log\.333\.eco\/origin\/stamps/.test(d.params.entry.text + (d.params.entry.url ?? "")) && !tamper) errors.push(`${d.params.entry.text} ${d.params.entry.url ?? ""}`);
+        if (d.method === "Log.entryAdded" && d.params.entry.level === "error" && !/analytics|cloudflareinsights|api\/track|favicon|333\.eco\/api\/v1\/names|raw\.githubusercontent\.com\/.*(timestamps\/manifests|\.r\d+\.ots)|api\.github\.com|mempool\.space|zenodo\.org|archive\.org|log\.333\.eco\/origin\/stamps/.test(d.params.entry.text + (d.params.entry.url ?? "")) && !tamper) errors.push(`${d.params.entry.text} ${d.params.entry.url ?? ""}`);
         if (d.method === "Fetch.requestPaused") {
             const url = d.params.request.url, forged = forge ? await forge(url) : undefined;
             if (forged !== undefined) { // a check's own forged answer for one address ({ status, body }); every other request goes through
@@ -157,7 +157,7 @@ try {
     if (sha) { await ev(`(()=>{const i=document.querySelector('input[type=search]');i.value=${JSON.stringify(sha)};document.querySelector('.ex-search button').click();})()`); await until(`/\\d+ found/.test(document.querySelector('main').innerText)`, "the fingerprint search"); must(true, "a real fingerprint finds its record"); }
     await ev(`(()=>{const i=document.querySelector('input[type=search]');i.value='${"0".repeat(64)}';document.querySelector('.ex-search button').click();})()`); await until(`/No record matches/.test(document.querySelector('main').innerText)`, "the search control"); must(true, "CONTROL: a fingerprint nobody signed finds nothing");
 
-    must(await ev(`[...document.querySelectorAll('nav [data-nav]')].map(a=>a.dataset.nav).join()==='origin,bmail,ledger,corpus,legal'`), "the menu reads B-Origin, B-Mail, Ledger, Corpus, Legal (B-Mail after B-Origin, A776; Legal last, A709)");
+    must(await ev(`[...document.querySelectorAll('nav [data-nav]')].map(a=>a.dataset.nav).join()==='origin,bmail,agreement,ledger,corpus,legal'`), "the menu reads B-Origin, B-Mail, B-Agreement, Ledger, Corpus, Legal (B-Mail after B-Origin, A776; B-Agreement after B-Mail, A616; Legal last, A709)");
     {   // The gratitude ledger (2026-11-06): proofs only, every check here, a receipt checked on the device, and a tampered entry refused.
         await go("/ledger"); await until(`/checked/.test(document.querySelector('main').innerText) && !/Checking the outside clocks/.test(document.querySelector('main').innerText)`, "the ledger page");
         const page = await body();
@@ -596,6 +596,92 @@ try {
         await cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier });
         // A new document before the next B-Mail: from /b-mail, a link that differs only after # would not reload (see below).
         await go("/origin"); await until(`/all checked/.test(${main})`, "the records after the B-Mail tab");
+    }
+    {   // The B-Agreement tab (roadmap A616 M4b; founder 2026-12-04: "build Explorer's B-Agreement tab"): the same route, the same care as /b-mail.
+        // Opened with nothing loaded it says how to check, never "none found", a count or a list; the link a person holds is read and cleared from
+        // the address by the first lines of app.js (the beacon posts the whole address), so no request, no address and no history entry carries it.
+        // The check itself runs over the real log. A statement nobody pressed gets "no press of this exact text"; and, when AGREEMENT_LINK names a
+        // link to an agreement that WAS pressed (a file with the link), the tab reads it: both pressed, then the registry (333.eco) stubbed to
+        // answer 404 (passkey not listed) and 500 (unavailable, never fine). ⛔ Nothing is written to the registry; only its answer is forged.
+        const main = "document.querySelector('main').innerText", paste = (v) => ev(`(()=>{const i=document.querySelector('main form input');i.value=${JSON.stringify(v)};i.form.requestSubmit();})()`);
+        const entriesHold = async (s) => { const r = (await cdp("Page.getNavigationHistory")).result; return { any: r.entries.some((e) => e.url.includes(s)), now: r.entries[r.currentIndex].url }; };
+        const SALT = "0123456789abcdef0123456789abcdef";
+        const unpressed = `b-agreement/v1\ntitle: Drive check ${Date.now()}\nparty: @drivea Drive A\nparty: @driveb Drive B\nopen-until: 2099-01-01T00:00Z\nlanguage: en\nsalt: ${SALT}\n\nparty 1 gives, en (1 line):\n10\n\nparty 2 gives, en (1 line):\nA song\n\nterms, en (1 line):\nOnce\n`;
+        const f1 = `s=${Buffer.from(unpressed).toString("base64url")}`;
+        await size(390, 844, true); await go("/origin"); await until(`/all checked/.test(${main})`, "the records before the B-Agreement tab");
+        await ev(`document.querySelector('[data-nav=agreement]').click()`); await until(`location.pathname==='/agreement' && /Check a B-Agreement/.test(${main})`, "the B-Agreement tab, opened from the menu");
+        const empty = await body();
+        must(/carries its text and its proofs/.test(empty) && /What this check never looks at/.test(empty), "the B-Agreement tab: how to check, and what the check never looks at");
+        must(!/none|found|\bno agreements?\b|\d|search|holds no agreement|No press/i.test(empty), "the B-Agreement tab: no failure row, no 'none found', no count, no list");
+        must(await ev(`document.querySelector('[data-nav=agreement]').getAttribute('aria-current')==='page' && !document.querySelector('[data-nav=bmail]').hasAttribute('aria-current') && document.title==='B-Agreement · B-Explorer'`), "the B-Agreement tab is the current one, named B-Agreement · B-Explorer");
+        must(await ev(`[...document.querySelectorAll('[data-nav]')].map(a=>a.dataset.nav).join()==='origin,bmail,agreement,ledger,corpus,legal'`), "the menu carries B-Agreement after B-Mail");
+        await shot("35-agreement-tab-empty"); await noSideways("the B-Agreement tab");
+        await ev(`document.querySelector('button[data-lang=km]').click()`); await until(`document.documentElement.lang==='km' && /ពិនិត្យ B-Agreement មួយ/.test(${main})`, "the B-Agreement tab in Khmer");
+        must(await ev(`document.querySelector('[data-nav=agreement]').textContent==='B-Agreement'`) && !/ឃើញ|គ្មាន/.test(await body()), "in Khmer: the tab still reads B-Agreement (a mark), no 'none found'"); await shot("36-agreement-tab-km"); await noSideways("the B-Agreement tab in Khmer");
+        await ev(`document.querySelector('button[data-lang=en]').click()`); await until(`document.documentElement.lang==='en' && /Check a B-Agreement/.test(${main})`, "English again");
+        // A statement nobody pressed, as the whole link pasted on the tab: the check runs over the real log; nothing carries the link.
+        await cdp("Network.enable"); sent.length = 0;
+        const pushes = () => ev(`(()=>{if(!window.__pw){const p=history.pushState;history.pushState=function(){window.__pushes++;return p.apply(this,arguments)};window.__pw=1}window.__pushes=0})()`);
+        await pushes(); const hist = await ev("history.length");
+        await paste(`https://explorer.333.eco/agreement#${f1.slice(0, 40)}\n${f1.slice(40)}`); await until(`/No press of this exact text/.test(${main})`, "a pasted agreement, checked");
+        const text = await body();
+        must(/Drive check/.test(text) && /Fingerprint/.test(text) && /Its match code\n?\s*\d{3} \d{3} \d{3} \d{3}/.test(text.replace(/\n+/g, "\n")), "the check ran over the real log: the text shown is the one handed, with its fingerprint and its match code (four groups of three digits)");
+        must(!/Both pressed|valid|verified|binding/i.test(text) && /isn't checked here/.test(text), "a text nobody pressed says no press, never both pressed, and says ends and notices aren't checked here");
+        const carried = () => sent.filter((x) => x.includes(f1.slice(2, 26)) || x.includes("Drive check"));
+        must(sent.length > 0 && carried().length === 0, `no request carries the pasted link (${sent.length} requests seen)`);
+        const held1 = await entriesHold(f1.slice(2, 26));
+        must((await ev("location.href")) === "http://localhost:8798/agreement" && !held1.any && (await ev("history.length")) === hist && (await ev("window.__pushes")) === 0, "the address bar never holds it, no entry holds it, and the page adds no history entry");
+        await shot("37-agreement-no-press"); await noSideways("a checked agreement");
+        await ev(`document.querySelector('button[data-lang=km]').click()`); await until(`document.documentElement.lang==='km' && /គ្មានការចុចលើអត្ថបទពិតប្រាកដនេះទេ/.test(${main}) && /[០-៩]{3} [០-៩]{3} [០-៩]{3} [០-៩]{3}/.test(${main})`, "the same agreement in Khmer, the match code in Khmer numerals, kept through the toggle");
+        must(true, "the language toggle keeps the held agreement, the match code in Khmer numerals"); await noSideways("a checked agreement in Khmer");
+        await ev(`document.querySelector('button[data-lang=en]').click()`); await until(`document.documentElement.lang==='en' && /No press of this exact text/.test(${main})`, "English again");
+        await ev(`fetch('/probe?${f1.slice(2, 26)}').catch(()=>{})`); await sleep(300);
+        must(carried().length > 0, "CONTROL: the same probe sees a request that carries the link"); await cdp("Network.disable");
+        // A link that holds no agreement keeps a failure row with the field under it; a proof that can't be read is named, never half-read.
+        await ev(`document.querySelector('[data-nav=agreement]').click()`); await until(`/Check a B-Agreement/.test(${main}) && !/No press/.test(${main})`, "the tab again, from the menu");
+        must(true, "the tab, opened again from the menu, starts empty");
+        await paste("https://explorer.333.eco/agreement#s=aGVsbG8&x=1"); await until(`/This link holds no agreement/.test(${main}) && document.querySelector('main form input')`, "a pasted link that holds no agreement");
+        must(true, "a link that holds no agreement gets the failure row, and the field stays under it"); await shot("38-agreement-no-link");
+        await paste(`#${f1}&p1=AQ`); await until(`/No press of this exact text/.test(${main})`, "a statement with a bad proof");
+        must(/A proof in this link couldn't be read \(party 1\)/.test(await body()), "a proof that can't be unpacked is named (party 1), not half-read");
+        // The address bar, both ways, and the control without the listener.
+        await ev(`document.querySelector('[data-nav=agreement]').click()`); await until(`/Check a B-Agreement/.test(${main}) && !/holds no agreement/.test(${main})`, "the tab, empty, before the address bar");
+        await cdp("Network.enable"); sent.length = 0; let h0 = await ev("history.length"); await pushes();
+        await ev(`location.replace('#${f1}')`); await until(`/No press of this exact text/.test(${main})`, "a link put in the address bar");
+        let held = await entriesHold(f1.slice(2, 26));
+        must((await ev("location.href")) === "http://localhost:8798/agreement" && held.now === "http://localhost:8798/agreement" && !held.any && (await ev("history.length")) === h0 && (await ev("window.__pushes")) === 0, "the address bar on /agreement: checked, the address is back to /agreement with no fragment, no entry holds it, and the page pushed nothing");
+        must(!sent.some((x) => x.includes(f1.slice(2, 26)) || x.includes("Drive check")), `and no request carried it (${sent.length} requests seen)`); await cdp("Network.disable");
+        const { identifier } = (await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `{const a=EventTarget.prototype.addEventListener;EventTarget.prototype.addEventListener=function(t,...r){if(this===window&&t==='hashchange')return;return a.call(this,t,...r)}}` })).result;
+        await go("/agreement"); await until(`/Check a B-Agreement/.test(${main})`, "the tab without the listener");
+        await ev(`location.replace('#${f1}')`); await sleep(1000); held = await entriesHold(f1.slice(2, 26));
+        must((await ev("location.hash")).length > 1 && held.any && !/No press/.test(await body()), "CONTROL: without the listener the same probes see the fragment stay in the address and its entry, and no check run");
+        await cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier });
+        // The link handed in the address when the page OPENS (as a person opens it): read and cleared before any beacon.
+        await go("/origin"); await until(`/all checked/.test(${main})`, "a new document"); await cdp("Network.enable"); sent.length = 0; await go(`/agreement#${f1}`); await until(`/No press of this exact text/.test(${main})`, "a link opened as the page's address");
+        // (the control just above left its own entry, with the fragment, earlier in this history: only the CURRENT entry is the one this load made)
+        must((await ev("location.href")) === "http://localhost:8798/agreement" && (await entriesHold(f1.slice(2, 26))).now === "http://localhost:8798/agreement", "opened with the link in the address: cleared at load, and the entry this load made holds no fragment");
+        // The page's own first request is the address as typed (Chrome reports it with its fragment, though it never sends one); every other request, the beacon's included, must not carry it.
+        must(sent.length > 0 && !sent.filter((x) => !x.startsWith("http://localhost:8798/agreement#")).some((x) => x.includes(f1.slice(2, 26)) || x.includes("Drive check")), `and in no request the page or its beacon made (${sent.length} requests seen)`); await cdp("Network.disable");
+        // CONTROL: a page whose first lines never clear the address (a script run before app.js turns replaceState into nothing): the same probe sees the fragment stay in the entry.
+        { const { identifier: id2 } = (await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `history.replaceState=function(){}` })).result;
+          await go("/origin"); await until(`/all checked/.test(${main})`, "a new document"); await go(`/agreement#${f1}`); await until(`/No press of this exact text/.test(${main})`, "the link, opened without the clearing");
+          must((await entriesHold(f1.slice(2, 26))).now.includes(f1.slice(2, 26)), "CONTROL: without the clearing the same probe sees the fragment stay in the entry this load made");
+          await cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier: id2 }); }
+        if (process.env.AGREEMENT_LINK && existsSync(process.env.AGREEMENT_LINK)) {
+            const link = readFileSync(process.env.AGREEMENT_LINK, "utf8").trim(), frag = link.slice(link.indexOf("#") + 1);
+            await cdp("Network.setCacheDisabled", { cacheDisabled: true }); await cdp("Fetch.enable", { patterns: [{ urlPattern: "*333.eco/api/v1/names/*" }] });
+            const live = async () => { await go("/origin"); await until(`/all checked/.test(${main})`, "a new document"); await go(`/agreement#${frag}`); await until(`/Both pressed|not confirmed|Couldn't be checked|not yet pressed|No press/.test(${main})`, "the pressed agreement"); return body(); };
+            forge = null; let t = await live();
+            must(/Both pressed this exact text/.test(t) && !/not confirmed/.test(t), "a pressed agreement (a link from a real run): both pressed, with the registry's own answer"); await shot("39-agreement-both-pressed"); await noSideways("both pressed");
+            forge = (url) => (/api\/v1\/names\//.test(url) ? { status: 404, body: "{\"error\":\"not_found\"}" } : undefined); t = await live();
+            must(/Pressed, but not confirmed as @/.test(t) && /Its proof names a passkey that page doesn't show/.test(t) && !/Both pressed/.test(t), "CONTROL: with the registry answering 404 the same link reads 'not confirmed', never both pressed"); await shot("40-agreement-not-confirmed");
+            forge = (url) => (/api\/v1\/names\//.test(url) ? { status: 500, body: "{}" } : undefined); t = await live();
+            must(/Couldn't be checked just now/.test(t) && !/Both pressed|not confirmed/.test(t) && !(await ev(`!!document.querySelector('.ex-ok')`)), "CONTROL: with the registry down the same link reads 'couldn't be checked just now', with no tick and no 'both pressed'"); await shot("41-agreement-unavailable");
+            forge = null; await cdp("Fetch.disable"); await cdp("Network.setCacheDisabled", { cacheDisabled: false });
+            await go("/origin"); await until(`/all checked/.test(${main})`, "a new document"); await go(`/agreement#${frag.replace(/&p1=[^&]*/, "")}`); await until(`/not yet pressed|No press|Both pressed|not confirmed/.test(${main})`, "the same link without party 1's proof");
+            must(/not confirmed/.test(await body()) && /no proof of that press/.test(await body()), "the same link without one proof: that press is not confirmed, and says why");
+        } else console.log("skip AGREEMENT_LINK is not set: the both-pressed reads are not driven");
+        await go("/origin"); await until(`/all checked/.test(${main})`, "the records after the B-Agreement tab");
     }
     {   // 2026-11-25 (founder: "Attachments: agree"; spec §3.1, §9.2): a B-Mail's files are compared on this device. The vectors are the
         // mail skill's (bmail_canonical), each `want` an exact statement. None is in the log, so the live page must show NO file box

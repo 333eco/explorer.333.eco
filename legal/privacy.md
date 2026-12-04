@@ -1,8 +1,8 @@
 # Privacy policy
 
-Draft of 30 November 2026.
+Draft of 4 December 2026.
 
-This policy covers explorer.333.eco, B-Explorer, where anyone can check the public logs, the gratitude ledger's proofs, a B-Mail's signature and every legal document's versions, in their own browser. It is run by Nhia Kou LLC. **Contact:** miss.aquarius@heartbank.ceo
+This policy covers explorer.333.eco, B-Explorer, where anyone can check the public logs, the gratitude ledger's proofs, a B-Mail's signature, the presses of a B-Agreement and every legal document's versions, in their own browser. It is run by Nhia Kou LLC. **Contact:** miss.aquarius@heartbank.ceo
 
 ## What this site keeps about you
 
@@ -19,7 +19,7 @@ You can remove them by clearing this site's data in your browser's settings.
 
 ## Checks run in your browser
 
-To check a record, your browser fetches public data directly from where it is published: log.333.eco, sign.333.eco, 333.eco, corpus.333.eco, GitHub, mempool.space, Zenodo and the Internet Archive. Each of them sees that request, including your IP address, under its own policy. A receipt you paste and a mail file you open are checked on your device and are never sent.
+To check a record, your browser fetches public data directly from where it is published: log.333.eco, sign.333.eco, 333.eco, corpus.333.eco, GitHub, mempool.space, Zenodo and the Internet Archive. Each of them sees that request, including your IP address, under its own policy. To check a B-Agreement, your browser also asks 333.eco's public lookup which passkeys each party's @name or B:address lists, so that request carries those names; the agreement's text never leaves your device. A receipt you paste and a mail file you open are checked on your device and are never sent.
 
 ## The visit counter
 
