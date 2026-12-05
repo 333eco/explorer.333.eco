@@ -680,6 +680,22 @@ try {
             forge = null; await cdp("Fetch.disable"); await cdp("Network.setCacheDisabled", { cacheDisabled: false });
             await go("/origin"); await until(`/all checked/.test(${main})`, "a new document"); await go(`/agreement#${frag.replace(/&p1=[^&]*/, "")}`); await until(`/not yet pressed|No press|Both pressed|not confirmed/.test(${main})`, "the same link without party 1's proof");
             must(/not confirmed/.test(await body()) && /no proof of that press/.test(await body()), "the same link without one proof: that press is not confirmed, and says why");
+            // ⭐ The saved file, .bagreement (§ruling-15, SPEC §24): the same agreement as a file, chosen in the tab's field, reads the same.
+            {
+                const q = new URLSearchParams(frag), text = Buffer.from(q.get("s"), "base64url").toString();
+                const file = join(dir, "Job.bagreement"), bad = join(dir, "bad.bagreement");
+                writeFileSync(file, `b-agreement-file/v1\nproof 1: ${q.get("p1")}\nproof 2: ${q.get("p2")}\n\n${text}`); writeFileSync(bad, `b-agreement-file/v2\n\n${text}`);
+                const choose = async (path) => {
+                    await go("/origin"); await until(`/all checked/.test(${main})`, "a new document"); await go("/agreement"); await until(`!!document.querySelector("input.ex-agreement-file")`, "the file field");
+                    const { root } = (await cdp("DOM.getDocument")).result, node = (await cdp("DOM.querySelector", { nodeId: root.nodeId, selector: "input.ex-agreement-file" })).result.nodeId;
+                    await cdp("DOM.setFileInputFiles", { nodeId: node, files: [path] });
+                };
+                await choose(file); await until(`/Both pressed|not confirmed|Couldn't be checked/.test(${main})`, "the check of a chosen file");
+                must(/Both pressed this exact text/.test(await body()), "a saved .bagreement file, chosen in the field, reads both pressed (the same as its link)");
+                must(!(await ev("location.hash")), "and nothing of it is written into the address");
+                await choose(bad); await sleep(600);
+                must(/This file isn't an agreement this page can read/.test(await body()) && !/Both pressed/.test(await body()), "CONTROL: a file one line off: one sentence, nothing checked");
+            }
         } else console.log("skip AGREEMENT_LINK is not set: the both-pressed reads are not driven");
         await go("/origin"); await until(`/all checked/.test(${main})`, "the records after the B-Agreement tab");
     }

@@ -12,7 +12,7 @@
 import { h, isKm, leg, short, type Kid } from "./ui";
 import { fragmentOf } from "./bmail-tab";
 import { handedOf, rowsOf, sayIn } from "./agreement-tab";
-import { runCheck, unpackProof } from "./agreement-deps";
+import { fragmentOfFile, runCheck, unpackProof } from "./agreement-deps";
 import { bindVerifier, type Verifier } from "./agreement-bound";
 // @ts-expect-error the published verifier ships no types
 import { checkAgreement, matchCode, matchShown, parseAgreement, partyDigest } from "@333eco/origin-verify/agreement";
@@ -36,7 +36,17 @@ export function agreementPage(d: AgreementDeps) {
     const never = () => d.card(h("h2", {}, w("x_never_h")), h("p", {}, w("x_never_p")));
     const field = () => {
         const input = h("input", { type: "text", inputmode: "url", "aria-label": w("x_field"), placeholder: "https://explorer.333.eco/agreement#…", spellcheck: "false", autocomplete: "off", autocapitalize: "off", autocorrect: "off" }) as HTMLInputElement;
-        return d.card(h("form", { class: "ex-search", onsubmit: (e: Event) => { e.preventDefault(); const f = fragmentOf(input.value); if (!f) return input.focus(); d.hold(f); } }, input, h("button", { class: "btn", type: "submit" }, w("x_check"))));
+        // ⭐ The saved file (SPEC §24), read on this device: turned into the fragment a link carries, then held like a pasted link. ⛔ No `accept`
+        //    filter: a phone that does not know the extension would grey the file out.
+        const pick = h("input", { type: "file", class: "ex-agreement-file", "aria-label": w("x_file") }) as HTMLInputElement, note = h("p", { class: "fine", role: "status" });
+        pick.addEventListener("change", async () => {
+            const f = pick.files?.[0]; if (!f) return;
+            const frag = f.size <= 400_000 ? fragmentOfFile(await f.text()) : null;
+            pick.value = "";
+            if (frag) d.hold(frag); else note.textContent = w("n_nofile");
+        });
+        return d.card(h("form", { class: "ex-search", onsubmit: (e: Event) => { e.preventDefault(); const f = fragmentOf(input.value); if (!f) return input.focus(); d.hold(f); } }, input, h("button", { class: "btn", type: "submit" }, w("x_check"))),
+            h("label", { class: "ex-file" }, h("span", {}, w("x_file")), pick), note);
     };
     const rowsCard = (rows: ReturnType<typeof rowsOf>) => d.card(...rows.map((r) => leg(r.ok, r.title, r.detail)));
     /** `stillHere` is false once the reader has moved on or a newer check began: a late answer then paints nothing. */

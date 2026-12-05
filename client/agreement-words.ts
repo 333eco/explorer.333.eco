@@ -13,6 +13,7 @@ export const WORDS = {
         x_empty_h: "Check a B-Agreement",
         x_empty_lede: "An agreement's link carries its text and its proofs. Open the link you were given, or paste it here.",
         x_field: "The agreement's link",
+        x_file: "Or choose the agreement file you saved",
         x_check: "Check",
         x_never_h: "What this check never looks at",
         x_never_p: "Whether the deal is fair, real or lawful, who held either passkey, or whether anything was delivered or paid. It checks which passkeys pressed these exact words, and when.",
@@ -40,6 +41,7 @@ export const WORDS = {
         r_parse: "Not an agreement this checker can read",
         // ── ours (NOT_DRAWN) ──
         n_nolink_h: "This link holds no agreement",
+        n_nofile: "This file isn't an agreement this page can read.",
         n_nolink_p: "Open the link you were given, or paste it again.",
         n_lede_text: "The exact text in this link, checked in your browser just now.",
         n_nopress_h: "No press of this exact text",
@@ -65,6 +67,7 @@ export const WORDS = {
         x_empty_h: "ពិនិត្យ B-Agreement មួយ",
         x_empty_lede: "តំណរបស់កិច្ចព្រមព្រៀងមានអត្ថបទ និងភស្តុតាងរបស់វា។ សូមបើកតំណដែលគេបានផ្ដល់ឱ្យអ្នក ឬបិទភ្ជាប់វានៅទីនេះ។",
         x_field: "តំណរបស់កិច្ចព្រមព្រៀង",
+        x_file: "ឬជ្រើសរើសឯកសារកិច្ចព្រមព្រៀងដែលអ្នកបានរក្សាទុក",
         x_check: "ពិនិត្យ",
         x_never_h: "អ្វីដែលការពិនិត្យនេះមិនដែលមើល",
         x_never_p: "ថាការព្រមព្រៀងនោះយុត្តិធម៌ ពិត ឬស្របច្បាប់ អ្នកណាជាអ្នកកាន់ passkey ណាមួយ ឬថាមានអ្វីត្រូវបានប្រគល់ ឬបង់ហើយឬនៅ។ វាពិនិត្យថា passkey ណាខ្លះបានចុចលើពាក្យពិតប្រាកដទាំងនេះ និងពេលណា។",
@@ -89,6 +92,7 @@ export const WORDS = {
         r_down: "មិនអាចពិនិត្យបានឥឡូវនេះទេ",
         r_parse: "មិនមែនជាកិច្ចព្រមព្រៀងដែលកម្មវិធីពិនិត្យនេះអាចអានបានទេ",
         n_nolink_h: "តំណនេះមិនមានកិច្ចព្រមព្រៀងទេ",
+        n_nofile: "ឯកសារនេះមិនមែនជាកិច្ចព្រមព្រៀងដែលទំព័រនេះអាចអានបានទេ។",
         n_nolink_p: "សូមបើកតំណដែលគេបានផ្ដល់ឱ្យអ្នក ឬបិទភ្ជាប់វាម្ដងទៀត។",
         n_lede_text: "អត្ថបទពិតប្រាកដនៅក្នុងតំណនេះ ដែលបានពិនិត្យក្នុងកម្មវិធីរុករករបស់អ្នកមុននេះ។",
         n_nopress_h: "គ្មានការចុចលើអត្ថបទពិតប្រាកដនេះទេ",
@@ -114,5 +118,5 @@ export const WORDS = {
 export type Key = keyof (typeof WORDS)["en"];
 
 /** The keys no board says (scripts/check-agreement-tab.mjs compares every other key with the drawings, byte for byte, in both languages). */
-export const NOT_DRAWN: readonly Key[] = ["n_nolink_h", "n_nolink_p", "n_lede_text", "n_nopress_h", "n_nopress_p", "n_noproof", "n_openfail", "n_before", "n_removed", "n_name_differs",
+export const NOT_DRAWN: readonly Key[] = ["n_nofile", "n_nolink_h", "n_nolink_p", "n_lede_text", "n_nopress_h", "n_nopress_p", "n_noproof", "n_openfail", "n_before", "n_removed", "n_name_differs",
     "n_bad_time", "n_badproof", "n_ends", "n_signer", "n_signer_not", "n_wafter", "n_amend", "n_unchecked", "n_more", "n_code_l", "n_code_p"];

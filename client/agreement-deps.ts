@@ -53,6 +53,32 @@ export function unpackProof(t: string): string {
 }
 
 type Fetch = typeof fetch;
+/** A saved `.bagreement` file (agreement.333.eco SPEC §24; founder 2026-12-04, §ruling-15), turned into the SAME fragment a link carries
+ *  (`s=…&p1=…&p2=…`), so a file is checked exactly as a link is (a bad proof named per party, never the whole file). Ported from Sign's
+ *  `readFile` (bagreement.js): its layout rules, line for line; the statement's own rules are the page's parser, as for a link.
+ *  Returns null for anything that is not that layout. scripts/check-agreement-tab.mjs runs Sign's readFile beside it on the same files. */
+export function fragmentOfFile(t: string): string | null {
+    const HEAD = "b-agreement-file/v1";
+    if (typeof t !== "string" || !t.startsWith(HEAD + "\n")) return null;
+    let at = HEAD.length + 1, seen = 0;
+    const proofs: Record<string, string> = {};
+    for (;;) {
+        const nl = t.indexOf("\n", at); if (nl < 0) return null;
+        const line = t.slice(at, nl); at = nl + 1;
+        if (line === "") break;
+        const m = /^proof ([12]): ([A-Za-z0-9_-]+)$/.exec(line);
+        if (!m || Number(m[1]) <= seen) return null;
+        seen = Number(m[1]); proofs["p" + m[1]] = m[2];
+    }
+    const text = t.slice(at);
+    if (!text) return null;
+    const bytes = new TextEncoder().encode(text);
+    if (bytes.length > 200_000) return null;
+    let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    const s = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    return `s=${s}${proofs.p1 ? `&p1=${proofs.p1}` : ""}${proofs.p2 ? `&p2=${proofs.p2}` : ""}`;
+}
+
 export const LOOKUP = "https://333.eco/api/v1/names/";
 export const WAITING = "https://sign.333.eco/log/waiting";
 
