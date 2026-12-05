@@ -102,9 +102,10 @@ const { WORDS, NOT_DRAWN } = T;
 must(JSON.stringify(Object.keys(WORDS.km).sort()) === JSON.stringify(Object.keys(WORDS.en).sort()) && NOT_DRAWN.every((k) => k in WORDS.en), "both languages carry the same keys, and every NOT_DRAWN key exists");
 must(Object.values(WORDS.km).every((v) => /[ក-៿]/.test(v)), "every Khmer line holds Khmer");
 const BAN_EN = /\b(valid|validly|binding|verified|verif(y|ies)|kept|broken|contracts?|sign(ed|ing)? in|enforceable|certified|notar\w*|none found)\b/i;
-const BAN_KM = /ត្រឹមត្រូវ|សុពលភាព|ចងកាតព្វកិច្ច|ផ្ទៀងផ្ទាត់|បានរក្សា|ខូច|បែក|កិច្ចសន្យា|ចូលគណនី|រកមិនឃើញ/;
+// បានរក្សាទុក is "saved" (a file, the drawings' own x_file), never "kept" as a promise is: the ban holds every other បានរក្សា (2026-12-04).
+const BAN_KM = /ត្រឹមត្រូវ|សុពលភាព|ចងកាតព្វកិច្ច|ផ្ទៀងផ្ទាត់|បានរក្សា(?!ទុក)|ខូច|បែក|កិច្ចសន្យា|ចូលគណនី|រកមិនឃើញ/;
 must(Object.values(WORDS.en).every((v) => !BAN_EN.test(v)) && Object.values(WORDS.km).every((v) => !BAN_KM.test(v)), "no line says valid, binding, verified, kept, broken, contract or sign in, in either language");
-must(["The deal is valid", "Both verified", "This contract is binding"].every((x) => BAN_EN.test(x)) && ["កិច្ចសន្យា", "ផ្ទៀងផ្ទាត់"].every((x) => BAN_KM.test(x)), "control: the banned-word rule catches careless lines in both languages");
+must(["The deal is valid", "Both verified", "This contract is binding"].every((x) => BAN_EN.test(x)) && ["កិច្ចសន្យា", "ផ្ទៀងផ្ទាត់", "បានរក្សាការសន្យា"].every((x) => BAN_KM.test(x)) && !BAN_KM.test("ដែលអ្នកបានរក្សាទុក"), "control: the banned-word rule catches careless lines in both languages");
 for (const [k, v] of Object.entries(WORDS.en)) if (/\{0\}/.test(v)) must(!/\b(he|she|his|her|him)\b/i.test(v), `${k}: a party's pronouns are never guessed`);
 const BAN_COUNT = /\b(\d+ agreements?|agreements? found|your agreements|search|list of agreements)\b/i;
 must(Object.values(WORDS.en).every((v) => !BAN_COUNT.test(v)), "no line names a count, a list or a search of agreements");
@@ -174,4 +175,24 @@ const sloppy = page.replace("if (!l.ok || !l.get) return", "if (false) return"),
 must(order(page) && !order(sloppy), "control: a page that checked a log that didn't pass fails the rule");
 const buildSrc = readFileSync(root + "scripts/build.mjs", "utf8");
 must(/agreement-tab\.js/.test(buildSrc) && /AGREEMENT_CHUNK/.test(buildSrc) && /app\.js would carry the B-Agreement tab/.test(buildSrc) && /agreement-tab\.js would carry its own copy of the verifier/.test(buildSrc), "the build makes the tab its own chunk and fails if app.js carries it, or the chunk carries a second verifier");
+// ── the saved file, .bagreement (founder 2026-12-04, §ruling-15; agreement.333.eco SPEC §24): its layout, Sign's readFile line for line ───────────
+{
+    const S = "b-agreement/v1\ntitle: Paint\nparty: @anaexample Ana Example\nparty: @benexample Ben Example\nopen-until: 2099-01-15T19:00Z\nlanguage: en\nsalt: 00112233445566778899aabbccddeeff\n\nparty 1 gives, en (1 line):\nPaint the sign.\n\nparty 2 gives, en (1 line):\nUSD 80.\n\nterms, en (0 lines):\n";
+    const P1 = V.sign.packed, P2 = V.sandbox.packed, b64 = (t) => Buffer.from(t).toString("base64url");
+    const good = [[`b-agreement-file/v1\nproof 1: ${P1}\nproof 2: ${P2}\n\n${S}`, `s=${b64(S)}&p1=${P1}&p2=${P2}`], [`b-agreement-file/v1\n\n${S}`, `s=${b64(S)}`], [`b-agreement-file/v1\nproof 2: ${P2}\n\n${S}`, `s=${b64(S)}&p2=${P2}`]];
+    for (const [f, want] of good) must(T.fragmentOfFile(f) === want, `a saved file becomes the fragment a link carries (${want.slice(0, 40)}…)`);
+    const bad = ["", `b-agreement-file/v2\n\n${S}`, `b-agreement-file/v1\n${S}`, `b-agreement-file/v1\nproof 2: ${P2}\nproof 1: ${P1}\n\n${S}`, `b-agreement-file/v1\nproof 1: ${P1}\nproof 1: ${P1}\n\n${S}`,
+        `b-agreement-file/v1\nproof 3: ${P1}\n\n${S}`, `b-agreement-file/v1\nnote: hi\n\n${S}`, `b-agreement-file/v1\nproof 1: a+b\n\n${S}`, `b-agreement-file/v1\r\n\r\n${S}`, `\uFEFFb-agreement-file/v1\n\n${S}`];
+    for (const f of bad) must(T.fragmentOfFile(f) === null, `a file that is not the layout is refused: ${JSON.stringify(f.slice(0, 32))}`);
+    const loose = (t) => t.includes("\n\n") ? "s=x" : null;   // CONTROL: a careless reader that takes any file with an empty line
+    must(bad.some((f) => loose(f) !== null), "control: a careless reader takes some of those files");
+    if (existsSync(SIGN)) {
+        const ctx = { TextEncoder, TextDecoder, crypto: webcrypto, atob, btoa, BigInt }; ctx.self = ctx; vm.createContext(ctx); vm.runInContext(readFileSync(SIGN, "utf8"), ctx);
+        if (typeof ctx.BAgreement.readFile === "function") {
+            for (const [f] of good) { const r = ctx.BAgreement.readFile(f); must(T.fragmentOfFile(f) === `s=${b64(r.text)}${r.p1 ? `&p1=${r.p1}` : ""}${r.p2 ? `&p2=${r.p2}` : ""}`, "Sign's readFile, beside this repo, reads the same file the same way"); }
+            for (const f of bad) { let threw = false; try { ctx.BAgreement.readFile(f); } catch { threw = true; } must(threw, `and refuses the same file: ${JSON.stringify(f.slice(0, 32))}`); }
+            must(T.fragmentOfFile(ctx.BAgreement.fileOf(S, V.sign.json)) === `s=${b64(S)}&p1=${ctx.BAgreement.packProof(V.sign.json)}`, "a file Sign's own fileOf writes is read here");
+        } else console.log("skip Sign's file beside this repo has no readFile yet");
+    }
+}
 process.exit(code);
