@@ -815,7 +815,7 @@ async function proofPage(index: number) {
 
 /* ─────────────── The gratitude ledger ───────────────
    ⛔ Proofs only (ledger SPEC §4.4): who thanked whom, what and how much are never here, and nothing on this page can reach a row.
-   ⛔ No rate and no count of thanks: the size is padded every day, so it says only that the ledger ran. DRAFT Khmer (ours). */
+   ⛔ No rate and no count of thanks: the size is padded at every close (monthly for now, ledger SPEC R4a, founder 2026-12-05), so it says only that the ledger ran. DRAFT Khmer (ours). */
 const LEDGER = "https://log.333.eco/ledger/";
 const ledgerGet = async (p: string) => { const r = await fetch(LEDGER + p); if (r.status === 404) return null; if (!r.ok) throw new Error(String(r.status)); return new Uint8Array(await r.arrayBuffer()); };
 const enc = (s: string) => new TextEncoder().encode(s);
@@ -928,12 +928,12 @@ async function checkReceipt(raw: string, l: LedgerRead): Promise<Node> {
     if (!all.ok) return leg(false, say("The ledger can't be read to compare this receipt", "មិនអាចអានបញ្ជីដើម្បីប្រៀបធៀបបង្កាន់ដៃនេះបានទេ"), all.why ?? "");
     const entry = all.entries[r.index - all.from], inTree = r.index < all.size ? !!entry && same(entry, seal) : null;
     return h("div", {}, leg(signed, signed ? say("The ledger signed this receipt", "បញ្ជីបានចុះហត្ថលេខាលើបង្កាន់ដៃនេះ") : say("This signature does not verify", "ហត្ថលេខានេះមិនត្រឹមត្រូវទេ"), say("Checked here against the ledger's published receipt key.", "បានពិនិត្យនៅទីនេះធៀបនឹងសោបង្កាន់ដៃដែលបានបោះពុម្ពរបស់បញ្ជី។")),
-        inTree === null ? leg(null, say("Not in a published checkpoint yet", "មិនទាន់នៅក្នុង checkpoint ដែលបានបោះពុម្ពទេ"), say("The ledger closes once a day. The next close publishes it.", "បញ្ជីបិទម្តងក្នុងមួយថ្ងៃ។ ការបិទបន្ទាប់នឹងបោះពុម្ពវា។"))
+        inTree === null ? leg(null, say("Not in a published checkpoint yet", "មិនទាន់នៅក្នុង checkpoint ដែលបានបោះពុម្ពទេ"), say("The ledger closes once a month for now. The next close publishes it.", "បញ្ជីបិទម្តងក្នុងមួយខែសម្រាប់ពេលនេះ។ ការបិទបន្ទាប់នឹងបោះពុម្ពវា។"))
             : leg(inTree, inTree ? say("It is in the ledger", "វានៅក្នុងបញ្ជី") : say("It is NOT at that place in the ledger", "វាមិននៅកន្លែងនោះក្នុងបញ្ជីទេ"), say(`Entry ${n(r.index)} was compared with this fingerprint, and the root above was rebuilt from every entry.`, `ធាតុ ${n(r.index)} ត្រូវបានប្រៀបធៀបនឹងស្នាមម្រាមដៃនេះ ហើយឫសខាងលើត្រូវបានសាងសង់ឡើងវិញពីធាតុទាំងអស់។`)));
 }
 async function ledgerStamps(l: LedgerRead, into: HTMLElement) {
     const s = Math.max(0, ...(l.stamps.tsa ?? []), ...(l.stamps.ots ?? []));
-    if (!s) return into.replaceChildren(leg(null, say("Not stamped yet", "មិនទាន់បោះត្រា"), say("The ledger is stamped once a day.", "បញ្ជីត្រូវបានបោះត្រាម្តងក្នុងមួយថ្ងៃ។")));
+    if (!s) return into.replaceChildren(leg(null, say("Not stamped yet", "មិនទាន់បោះត្រា"), say("The ledger is stamped at each close, once a month for now.", "បញ្ជីត្រូវបានបោះត្រានៅរាល់ការបិទ ម្តងក្នុងមួយខែសម្រាប់ពេលនេះ។")));
     // ⛔ 2026-11-20 (the explorer's ticks): a clock is ticked only over the ledger's OWN signed checkpoint at exactly the stamped size, whose
     //   root is the root of the ledger checked above at that size (client/stamped.ts). stamps/index.json is unsigned: it only says where to look.
     //   It was ticked over whatever text checkpoints/<s> served. A stamp from before this visit's first entry needs every entry read again.
@@ -999,7 +999,7 @@ async function ledgerPage() {
             leg(null, say("Kiitti sums to zero", "Kiitti បូកស្មើសូន្យ"), say("Every entry moves one amount between a person and the thing, plant or animal they care for or thank, so all Kiitti balances together, people's and theirs, are always zero. On 7 January every balance starts again from zero.", "ធាតុនីមួយៗផ្ទេរចំនួនមួយរវាងមនុស្សម្នាក់ និងវត្ថុ រុក្ខជាតិ ឬសត្វដែលគេថែទាំ ឬអរគុណ ដូច្នេះសមតុល្យ Kiitti ទាំងអស់បូកគ្នា ទាំងរបស់មនុស្ស និងរបស់ពួកវា តែងតែស្មើសូន្យ។ នៅថ្ងៃទី ៧ មករា សមតុល្យនីមួយៗចាប់ផ្តើមម្តងទៀតពីសូន្យ។")),
             h("p", { class: "fine" }, say("Both are true by construction, as each entry is written. This page shows no total, because a total would publish how much thanking happens. A proof that anyone can check without seeing any amount is planned for when thanks stop all being the same size.", "ទាំងពីរពិតតាមការសាងសង់ ដូចដែលធាតុនីមួយៗត្រូវបានសរសេរ។ ទំព័រនេះមិនបង្ហាញផលបូកទេ ព្រោះផលបូកនឹងបោះពុម្ពថាការអរគុណកើតឡើងប៉ុន្មាន។ ភស្តុតាងដែលអ្នកណាក៏អាចពិនិត្យបានដោយមិនឃើញចំនួនណាមួយ ត្រូវបានគ្រោងទុកសម្រាប់ពេលដែលការអរគុណលែងមានទំហំដូចគ្នាទាំងអស់។"))),
         card(h("h2", {}, say("Outside clocks", "នាឡិកាខាងក្រៅ")), stampsBox),
-        lastReads ? card(h("h2", {}, say("Who opened the rows", "អ្នកណាបានបើកជួរ")), h("p", {}, say(`The ledger keeps a record of every time it opens a private row, and each day that record is locked away and its fingerprint is put here, so it can't be changed later. The latest is for ${date(lastReads.day!)}.`, `បញ្ជីរក្សាកំណត់ត្រារាល់ពេលដែលវាបើកជួរឯកជន ហើយរៀងរាល់ថ្ងៃកំណត់ត្រានោះត្រូវបានចាក់សោ ហើយស្នាមម្រាមដៃរបស់វាត្រូវបានដាក់នៅទីនេះ ដូច្នេះវាមិនអាចផ្លាស់ប្តូរនៅពេលក្រោយបានទេ។ ចុងក្រោយគឺសម្រាប់ ${date(lastReads.day!)}។`))) : null,
+        lastReads ? card(h("h2", {}, say("Who opened the rows", "អ្នកណាបានបើកជួរ")), h("p", {}, say(`The ledger keeps a record of every time it opens a private row, and each day that record is locked away; its fingerprint is put here at the next close, so it can't be changed later. The latest is for ${date(lastReads.day!)}.`, `បញ្ជីរក្សាកំណត់ត្រារាល់ពេលដែលវាបើកជួរឯកជន ហើយរៀងរាល់ថ្ងៃកំណត់ត្រានោះត្រូវបានចាក់សោ ស្នាមម្រាមដៃរបស់វាត្រូវបានដាក់នៅទីនេះនៅការបិទបន្ទាប់ ដូច្នេះវាមិនអាចផ្លាស់ប្តូរនៅពេលក្រោយបានទេ។ ចុងក្រោយគឺសម្រាប់ ${date(lastReads.day!)}។`))) : null,
         card(h("h2", {}, say("Check a receipt", "ពិនិត្យបង្កាន់ដៃ")), h("p", {}, say("Paste a receipt from your own export. It is checked on this device and never sent anywhere.", "បិទភ្ជាប់បង្កាន់ដៃពីការនាំចេញរបស់អ្នក។ វាត្រូវបានពិនិត្យនៅលើឧបករណ៍នេះ ហើយមិនដែលផ្ញើទៅកន្លែងណាទេ។")),
             // ⛔ 2026-11-20 (the explorer's ticks): each check clears the last result first, a throw is a failed row, and only the newest check
             //   paints (an older one reading every entry used to land after a newer one, and replace it).
