@@ -13,7 +13,7 @@ const must = (ok, why) => { console.log(`${ok ? "ok  " : "FAIL"} ${why}`); if (!
 // The menu (client/index.html): B-Mail right after B-Origin, a mark in Latin script in both languages, on its own data-nav.
 const html = readFileSync(client + "index.html", "utf8"), nav = /<nav class="nav"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? "";
 const items = [...nav.matchAll(/<a href="([^"]*)" data-nav="([^"]*)">([\s\S]*?)<\/a>/g)].map((m) => ({ href: m[1], area: m[2], inner: m[3] }));
-must(items.map((x) => x.area).join() === "origin,bmail,agreement,ledger,corpus,legal", `the menu reads B-Origin, B-Mail, B-Agreement, Ledger, Corpus, Legal (${items.map((x) => x.area).join()})`);
+must(items.map((x) => x.area).join() === "origin,bmail,agreement,bstudio,ledger,corpus,legal", `the menu reads B-Origin, B-Mail, B-Agreement, B-Studio, Ledger, Corpus, Legal (${items.map((x) => x.area).join()})`);
 const bm = items.find((x) => x.area === "bmail");
 must(bm?.href === "/b-mail" && bm.inner === "B-Mail", "the B-Mail item links /b-mail and reads B-Mail, with no language spans (a mark, Latin in both)");
 
@@ -31,6 +31,7 @@ if (m) {
         ["a log file in the viewer lights B-Origin", { name: "view", src: LOG + "checkpoint" }, "origin"],
         ["any other file in the viewer lights Corpus", { name: "view", src: "https://raw.githubusercontent.com/x/y/z.md" }, "corpus"],
         ["a paper lights Corpus", { name: "doc", slug: "x" }, "corpus"],
+        ["/b-studio lights its own tab", { name: "bstudio", day: null }, "bstudio"],
         ["the ledger lights Ledger", { name: "ledger" }, "ledger"],
         ["a legal version lights Legal", { name: "legalVersion" }, "legal"],
         ["an unknown address lights nothing", { name: "unknown" }, ""],

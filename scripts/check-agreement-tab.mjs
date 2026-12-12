@@ -18,7 +18,7 @@ const html = readFileSync(client + "index.html", "utf8"), app = readFileSync(cli
 // ── the menu: B-Agreement right after B-Mail (the drawings' order), a mark in Latin script, on its own data-nav ────────────────────────────────
 const nav = /<nav class="nav"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? "";
 const items = [...nav.matchAll(/<a href="([^"]*)" data-nav="([^"]*)">([\s\S]*?)<\/a>/g)].map((m) => ({ href: m[1], area: m[2], inner: m[3] }));
-must(items.map((x) => x.area).join() === "origin,bmail,agreement,ledger,corpus,legal", `the menu reads B-Origin, B-Mail, B-Agreement, Ledger, Corpus, Legal (${items.map((x) => x.area).join()})`);
+must(items.map((x) => x.area).join() === "origin,bmail,agreement,bstudio,ledger,corpus,legal", `the menu reads B-Origin, B-Mail, B-Agreement, B-Studio, Ledger, Corpus, Legal (${items.map((x) => x.area).join()})`);
 must(items.find((x) => x.area === "agreement")?.href === "/agreement" && items.find((x) => x.area === "agreement")?.inner === "B-Agreement", "the item links /agreement and reads B-Agreement");
 
 const T = await load(`export * from "./agreement-tab"; export * from "./agreement-hash"; export * from "./agreement-words"; export * from "./agreement-deps"; export { areaOf } from "./bmail-tab";`);

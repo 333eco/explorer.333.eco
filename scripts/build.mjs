@@ -1,5 +1,5 @@
 // Static: every check runs in the reader's browser, so the host holds nothing but this code. Writes dist/, which Cloudflare Pages serves.
-import { build } from "esbuild";
+import { build, transformSync } from "esbuild";
 import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 const root = new URL("..", import.meta.url).pathname, dist = root + "dist";
@@ -24,9 +24,16 @@ const boundVerifier = { name: "agreement-bound", setup(b) { b.onResolve({ filter
 const agreement = await build({ entryPoints: [root + "client/agreement-page.ts"], bundle: true, minify: true, format: "esm", target: "es2020", legalComments: "none", outfile: dist + "/agreement-tab.js", plugins: [boundVerifier], metafile: true });
 if (Object.keys(agreement.metafile.inputs).some((p) => /origin-verify[\\/](index|trust|media|clocks|embed)\.mjs$|client\/(proofs|app)\.ts$/.test(p)) || !Object.keys(agreement.metafile.inputs).some((p) => /origin-verify[\\/]agreement\.mjs$/.test(p))) throw new Error("agreement-tab.js would carry its own copy of the verifier or the page, or not the agreement check");
 const agreementTab = `/agreement-tab.js?v=${createHash("sha256").update(readFileSync(dist + "/agreement-tab.js")).digest("hex").slice(0, 10)}`;
-const app = await build({ entryPoints: [root + "client/app.ts"], bundle: true, minify: true, format: "iife", target: "es2020", legalComments: "none", outfile: dist + "/app.js", define: { LEDGER_WORKER: JSON.stringify(worker), LEGAL_CHUNK: JSON.stringify(legalTab), AGREEMENT_CHUNK: JSON.stringify(agreementTab) }, external: ["/legal-tab.js*", "/agreement-tab.js*"], metafile: true });
+// ⭐ 2026-12-12 (roadmap A801): the B-Studio tab is its own chunk, as the Legal tab is, with the page's own ./proofs handed over.
+const studio = await build({ entryPoints: [root + "client/studio-page.ts"], bundle: true, minify: true, format: "esm", target: "es2020", legalComments: "none", outfile: dist + "/studio-tab.js", plugins: [bound], metafile: true });
+if (Object.keys(studio.metafile.inputs).some((p) => /origin-verify|client\/(proofs|app)\.ts$/.test(p))) throw new Error("studio-tab.js would carry its own copy of the verifier or the page");
+const studioTab = `/studio-tab.js?v=${createHash("sha256").update(readFileSync(dist + "/studio-tab.js")).digest("hex").slice(0, 10)}`;
+const app = await build({ entryPoints: [root + "client/app.ts"], bundle: true, minify: true, format: "iife", target: "es2020", legalComments: "none", outfile: dist + "/app.js", define: { LEDGER_WORKER: JSON.stringify(worker), LEGAL_CHUNK: JSON.stringify(legalTab), AGREEMENT_CHUNK: JSON.stringify(agreementTab), STUDIO_CHUNK: JSON.stringify(studioTab) }, external: ["/legal-tab.js*", "/agreement-tab.js*", "/studio-tab.js*"], metafile: true });
 if (Object.keys(app.metafile.inputs).some((p) => /client\/legal(-page)?\.ts$/.test(p))) throw new Error("app.js would carry the Legal tab: the first load grows by it");
+if (Object.keys(app.metafile.inputs).some((p) => /client\/studio(-page)?\.ts$|@333eco[\\/]primitives/.test(p))) throw new Error("app.js would carry the B-Studio tab: the first load grows by it");
 if (Object.keys(app.metafile.inputs).some((p) => /client\/agreement-(page|words|deps)\.ts$|origin-verify[\\/]agreement\.mjs$/.test(p))) throw new Error("app.js would carry the B-Agreement tab: the first load grows by it");
+// The first load's stylesheets are minified in dist only (2026-12-12): the sources in public/ stay as vendored and readable.
+for (const f of ["hb.css", "origin.css", "explorer.css"]) writeFileSync(`${dist}/${f}`, transformSync(readFileSync(`${dist}/${f}`, "utf8"), { loader: "css", minify: true, target: ["safari17", "chrome113"] }).code);
 // ⚠️ The 333.eco zone's browser cache setting holds .js and .css for 4 hours on this host, even over no-cache (measured 2026-11-04: a good deploy read as the old site). HTML is left alone, so each asset's address carries a hash of its bytes: fresh HTML always names the current files.
 const shell = readFileSync(root + "client/index.html", "utf8").replace(/((?:src|href)=")\/([\w.-]+\.(?:js|css))"/g, (_, attr, file) => `${attr}/${file}?v=${createHash("sha256").update(readFileSync(`${dist}/${file}`)).digest("hex").slice(0, 10)}"`);
 writeFileSync(dist + "/index.html", shell);

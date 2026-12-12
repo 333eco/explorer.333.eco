@@ -1,0 +1,51 @@
+{
+ "roster": {
+  "day": "2026-12-08",
+  "round": 12345678,
+  "salt": "20e2b726badc5e66affe1dcb87573013f56cedba8adb0fcc69260ee59e695b15",
+  "entries": [
+   {
+    "id": "e-person-1",
+    "items": [
+     "@example/storyboard",
+     "@example/title-cards",
+     "@example/village-game"
+    ]
+   },
+   {
+    "id": "e-person-2",
+    "items": [
+     "@exampletwo/brush-style"
+    ]
+   },
+   {
+    "id": "e-body-th",
+    "items": [
+     "thonly/shot-list",
+     "thonly/khmer-subtitles"
+    ]
+   },
+   {
+    "id": "e-body-ma",
+    "items": []
+   }
+  ]
+ },
+ "randomness": "82f660633dc7adc76607935b62ad29dc9606d6ac4be5b344e1aa560b8baf027e",
+ "commitments": {
+  "entries": "7f1f751bb24c9d1b3d176ae235516d0b88fccc9ad56a5be0976e281ae69ce0dd",
+  "items": {
+   "e-person-1": "84d4a74bafc3b99ce34b981150e6a87635982ab6eb20ed6053249eda5f5f85dd",
+   "e-person-2": "6746eee5adaccbf146a16133fd21196af2c11328b31bcc467fe467d7912850d0",
+   "e-body-th": "dfae71d49053458b465c53c0344fab78b984f03926bea1aa50bef551f2350b62"
+  }
+ },
+ "order": [
+  "@example/village-game",
+  "@exampletwo/brush-style",
+  "thonly/khmer-subtitles",
+  "@example/title-cards",
+  "thonly/shot-list",
+  "@example/storyboard"
+ ]
+}

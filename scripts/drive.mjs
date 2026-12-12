@@ -35,7 +35,7 @@ try {
         if (d.id) { wait.get(d.id)?.(d); wait.delete(d.id); }
         if (d.method === "Network.requestWillBeSent") sent.push(`${d.params.request.url} ${d.params.request.postData ?? ""}`); // every request the page makes, while Network is on
         if (d.method === "Runtime.exceptionThrown") errors.push(d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text);
-        if (d.method === "Log.entryAdded" && d.params.entry.level === "error" && !/analytics|cloudflareinsights|api\/track|favicon|333\.eco\/api\/v1\/names|raw\.githubusercontent\.com\/.*(timestamps\/manifests|\.r\d+\.ots)|api\.github\.com|mempool\.space|zenodo\.org|archive\.org|log\.333\.eco\/origin\/stamps/.test(d.params.entry.text + (d.params.entry.url ?? "")) && !tamper) errors.push(`${d.params.entry.text} ${d.params.entry.url ?? ""}`);
+        if (d.method === "Log.entryAdded" && d.params.entry.level === "error" && !/analytics|cloudflareinsights|api\/track|favicon|333\.eco\/api\/v1\/names|raw\.githubusercontent\.com\/.*(timestamps\/manifests|\.r\d+\.ots)|b-studio-order\/main\/days\/|thonly\.com\/data\/day\/|api\.github\.com|mempool\.space|zenodo\.org|archive\.org|log\.333\.eco\/origin\/stamps/.test(d.params.entry.text + (d.params.entry.url ?? "")) && !tamper) errors.push(`${d.params.entry.text} ${d.params.entry.url ?? ""}`);
         if (d.method === "Fetch.requestPaused") {
             const url = d.params.request.url, forged = forge ? await forge(url) : undefined;
             if (forged !== undefined) { // a check's own forged answer for one address ({ status, body }); every other request goes through
@@ -95,7 +95,9 @@ try {
     }
     must(await ev(`[...document.querySelectorAll('.ex-ok')].every(b=>b.closest('.ex-leg').querySelector('a[href]'))`), "every ticked row on the records page links its source");
     must(await ev(`[...document.querySelectorAll('main a')].some(a=>a.href==='https://developers.333.eco/verify#tree')`), "the records page links how the log holds together");
-    await ev(`document.querySelector('table a').click()`); await until(`/Checked in your browser/.test(document.querySelector('main').innerText)`, "the record");
+    // The newest record a daily stamp covers: one made since the last stamp has no timestamp yet, and the page rightly shows none (2026-12-12).
+    const covered = Math.max(0, ...((await (await fetch("https://log.333.eco/origin/stamps/index.json")).json()).tsa ?? []));
+    await ev(`[...document.querySelectorAll('table a')].find(a=>Number(/\\/origin\\/(\\d+)$/.exec(a.pathname)?.[1])<${covered}).click()`); await until(`/Checked in your browser/.test(document.querySelector('main').innerText)`, "the record");
     const rec = await body();
     must(/It is in the log/.test(rec) && /Timestamp:/.test(rec), "a record's proof and timestamps are checked here"); must(/Bitcoin/.test(rec), "a record always says where it stands with Bitcoin"); must(await ev(`[...document.querySelectorAll('.ex-leg b')].filter(b=>/Bitcoin/.test(b.textContent)).length`) === 1, "Bitcoin has one row (the found bug: three, for one block)"); must(await ev(`(()=>{const t=[...document.querySelectorAll('.ex-leg b')].map(b=>b.textContent);return t.findIndex(x=>/Bitcoin/.test(x))===t.findIndex(x=>/It is in the log/.test(x))+1})()`), "and it sits right under It is in the log"); must(await ev(`(()=>{const a=[...document.querySelectorAll('.ex-leg a')].find(a=>/Block /.test(a.textContent));return !a||getComputedStyle(a).fontSize===getComputedStyle(a.parentElement).fontSize})()`), "its block reads as ordinary text"); must(await ev(`getComputedStyle([...document.querySelectorAll('.ex-note')].find(p=>/A tick means/.test(p.textContent))).fontStyle==='italic'`), "the tick notice is on the record, in italics"); must(await ev(`(()=>{const p=document.querySelector('.ex-note');return !p.closest('.card')&&/ex-leg/.test(p.previousElementSibling.innerHTML)})()`), "as a footnote under the card that holds the ticks");
     must(await ev(`[...document.querySelectorAll('.ex-ok')].every(b=>b.closest('.ex-leg').querySelector('a[href]'))`), "every ticked row on a record links its source");
@@ -157,7 +159,7 @@ try {
     if (sha) { await ev(`(()=>{const i=document.querySelector('input[type=search]');i.value=${JSON.stringify(sha)};document.querySelector('.ex-search button').click();})()`); await until(`/\\d+ found/.test(document.querySelector('main').innerText)`, "the fingerprint search"); must(true, "a real fingerprint finds its record"); }
     await ev(`(()=>{const i=document.querySelector('input[type=search]');i.value='${"0".repeat(64)}';document.querySelector('.ex-search button').click();})()`); await until(`/No record matches/.test(document.querySelector('main').innerText)`, "the search control"); must(true, "CONTROL: a fingerprint nobody signed finds nothing");
 
-    must(await ev(`[...document.querySelectorAll('nav [data-nav]')].map(a=>a.dataset.nav).join()==='origin,bmail,agreement,ledger,corpus,legal'`), "the menu reads B-Origin, B-Mail, B-Agreement, Ledger, Corpus, Legal (B-Mail after B-Origin, A776; B-Agreement after B-Mail, A616; Legal last, A709)");
+    must(await ev(`[...document.querySelectorAll('nav [data-nav]')].map(a=>a.dataset.nav).join()==='origin,bmail,agreement,bstudio,ledger,corpus,legal'`), "the menu reads B-Origin, B-Mail, B-Agreement, B-Studio, Ledger, Corpus, Legal (B-Mail after B-Origin, A776; B-Agreement after B-Mail, A616; Legal last, A709)");
     {   // The gratitude ledger (2026-11-06): proofs only, every check here, a receipt checked on the device, and a tampered entry refused.
         await go("/ledger"); await until(`/checked/.test(document.querySelector('main').innerText) && !/Checking the outside clocks/.test(document.querySelector('main').innerText)`, "the ledger page");
         const page = await body();
@@ -614,7 +616,7 @@ try {
         must(/carries its text and its proofs/.test(empty) && /What this check never looks at/.test(empty), "the B-Agreement tab: how to check, and what the check never looks at");
         must(!/none|found|\bno agreements?\b|\d|search|holds no agreement|No press/i.test(empty), "the B-Agreement tab: no failure row, no 'none found', no count, no list");
         must(await ev(`document.querySelector('[data-nav=agreement]').getAttribute('aria-current')==='page' && !document.querySelector('[data-nav=bmail]').hasAttribute('aria-current') && document.title==='B-Agreement · B-Explorer'`), "the B-Agreement tab is the current one, named B-Agreement · B-Explorer");
-        must(await ev(`[...document.querySelectorAll('[data-nav]')].map(a=>a.dataset.nav).join()==='origin,bmail,agreement,ledger,corpus,legal'`), "the menu carries B-Agreement after B-Mail");
+        must(await ev(`[...document.querySelectorAll('[data-nav]')].map(a=>a.dataset.nav).join()==='origin,bmail,agreement,bstudio,ledger,corpus,legal'`), "the menu carries B-Agreement after B-Mail");
         await shot("35-agreement-tab-empty"); await noSideways("the B-Agreement tab");
         await ev(`document.querySelector('button[data-lang=km]').click()`); await until(`document.documentElement.lang==='km' && /ពិនិត្យ B-Agreement មួយ/.test(${main})`, "the B-Agreement tab in Khmer");
         must(await ev(`document.querySelector('[data-nav=agreement]').textContent==='B-Agreement'`) && !/ឃើញ|គ្មាន/.test(await body()), "in Khmer: the tab still reads B-Agreement (a mark), no 'none found'"); await shot("36-agreement-tab-km"); await noSideways("the B-Agreement tab in Khmer");
@@ -842,6 +844,40 @@ try {
                 await again(frag, "CONTROL: the real link again, nothing forged", /Signed with @/, true);
             }
         }
+    }
+    {   // The B-Studio tab (roadmap A801), every answer forged from studio-fixtures/ so each state can be seen on any day: before the number,
+        // after it, a list changed by one letter, and an order thonly.com shouldn't state. The number is made up, as is "drand"'s answer.
+        const D = "2026-12-13", fx = (f) => readFileSync(new URL(`studio-fixtures/${f}`, import.meta.url)), list = JSON.parse(fx(`${D}.json`)), sig = "ab".repeat(48), num = createHash("sha256").update(Buffer.from(sig, "hex")).digest("hex");
+        const item = list.roster.entries[0].items[0], settled = `!/Checking…|កំពុងពិនិត្យ…/.test(document.querySelector('main').innerText) && document.querySelector('main .ex-limit')`;
+        const clock = async (iso) => (await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `{const d=${Date.parse(iso)}-performance.now();Date.now=()=>d+performance.now();}` })).result.identifier;
+        let drawnDay = { ...list, randomness: num, order: [item] }, changed = false;
+        forge = (url) => {
+            const f = /b-studio-order\/main\/days\/2026\/(.+)$/.exec(url)?.[1];
+            if (f) { try { const b = fx(f); if (changed && f === `${D}.json`) b[b.indexOf("shot-list")] ^= 1; return { body: b }; } catch { return { status: 404 }; } }
+            if (/drand\.sh/.test(url)) return { body: JSON.stringify({ round: list.roster.round, randomness: num, signature: sig }) };
+            if (url.endsWith("/data/today.json")) return { body: JSON.stringify({ day: D, order: [item], items: {} }) };
+            if (/thonly\.com\/data\/day\//.test(url)) return url.includes(D) ? { body: JSON.stringify(drawnDay) } : { status: 404 };
+        };
+        await cdp("Fetch.enable", { patterns: ["*b-studio-order*", "*api.drand.sh*", "*thonly.com/data/*"].map((urlPattern) => ({ urlPattern })) });
+        const legs = () => ev(`[...document.querySelectorAll('main .ex-leg')].map(l=>({t:l.querySelector('b').textContent,ok:l.querySelector('b').className}))`), ticked = async () => (await legs()).filter((l) => l.ok === "ex-ok").length;
+        await size(390, 844, true);
+        let c = await clock("2026-12-12T20:00:00Z"); drawnDay = list;
+        await go(`/b-studio/${D}`); await until(settled, "a day before its number"); let txt = await body();
+        must(/The list is fixed\. Its number comes out/.test(txt) && /Not drawn yet/.test(txt) && await ticked() === 2, "before the number: the list and its timestamps ticked, nothing else"); await shot("40-bstudio-waiting"); await noSideways("the B-Studio tab");
+        await cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier: c }); c = await clock("2026-12-13T09:00:00Z"); drawnDay = { ...list, randomness: num, order: [item] };
+        await go("/origin"); await until(`document.querySelector('table')`, "the records"); await cdp("Network.enable"); sent.length = 0;
+        await ev(`document.querySelector('[data-nav=bstudio]').click()`); await until(`location.pathname==='/b-studio' && ${settled}`, "the tab, from the menu"); txt = await body();
+        must(sent.some((x) => /\/studio-tab\.js\?v=/.test(x)), "its own chunk, fetched only now"); await cdp("Network.disable");
+        must(/It holds\./.test(txt) && await ticked() === 5 && await ev(`document.querySelector('[data-nav=bstudio]').getAttribute('aria-current')==='page' && document.title==='B-Studio · B-Explorer'`), "after it: the day search uses, everything ticked but the proof still waiting for its block"); await shot("41-bstudio-holds");
+        must(!txt.includes(item) && !/shot-list/.test(txt), "no B-Skill is named on the page");
+        await ev(`document.querySelector('button[data-lang=km]').click()`); await until(`document.documentElement.lang==='km' && ${settled} && /វាត្រឹមត្រូវ/.test(document.querySelector('main').innerText)`, "in Khmer"); await shot("42-bstudio-km"); await noSideways("the B-Studio tab in Khmer"); await ev(`document.querySelector('button[data-lang=en]').click()`);
+        changed = true; await go(`/b-studio/${D}`); await until(settled, "the list with one letter changed"); txt = await body();
+        must(/It doesn.t hold/.test(txt) && /didn.t pass its check/.test(txt) && !/It holds/.test(txt), "CONTROL: one letter changed in the list, and it doesn't hold"); await shot("43-bstudio-tampered"); changed = false;
+        drawnDay = { ...list, randomness: num, order: ["@example/x"] }; await go(`/b-studio/${D}`); await until(settled, "another order stated");
+        must(/It doesn.t hold/.test(await body()) && /don.t give/.test(await body()), "CONTROL: an order the draw doesn't give, and it doesn't hold");
+        await go("/b-studio/2026-12-12"); await until(settled, "a day with no list"); must(/No list is kept for this day/.test(await body()) && await ticked() === 0, "a day with no list says so, with no tick");
+        await go("/b-studio/2026-02-30"); await until(`/isn.t a day/.test(document.querySelector('main').innerText)`, "not a day"); must(true, "an address that isn't a day says so");
+        await cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier: c }); forge = null; await cdp("Fetch.disable");
     }
     must(errors.length === 0, `browser errors: ${errors.length ? errors.slice(0, 4).join(" || ").slice(0, 700) : "none"}`);
 } catch (e) { console.log("FAILED:", e.message.slice(0, 900)); code = 1; }

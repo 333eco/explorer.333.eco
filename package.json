@@ -4,11 +4,12 @@
     "type": "module",
     "scripts": {
         "build": "node scripts/check-clauses.mjs --dir legal && node scripts/legal-pages.mjs --host explorer.333.eco --pages public --css /legal-pages.css --script /analytics.js --check && node scripts/build.mjs",
-        "test": "node scripts/check-invite.mjs && node scripts/check-ledger-memory.mjs && node scripts/check-stamped.mjs && node scripts/check-attachments.mjs && node scripts/check-legal.mjs && node scripts/check-analytics.mjs && node scripts/check-revoke.mjs && node scripts/check-bmail-tab.mjs && node scripts/check-agreement-tab.mjs",
+        "test": "node scripts/check-invite.mjs && node scripts/check-ledger-memory.mjs && node scripts/check-stamped.mjs && node scripts/check-attachments.mjs && node scripts/check-legal.mjs && node scripts/check-analytics.mjs && node scripts/check-revoke.mjs && node scripts/check-bmail-tab.mjs && node scripts/check-agreement-tab.mjs && node scripts/check-studio.mjs",
         "drive": "node scripts/drive.mjs"
     },
     "dependencies": {
-        "@333eco/origin-verify": "0.6.0"
+        "@333eco/origin-verify": "0.6.0",
+        "@333eco/primitives": "1.3.0"
     },
     "devDependencies": {
         "esbuild": "0.28.2",
