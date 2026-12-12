@@ -45,7 +45,7 @@ total=0
 # an enumerated list silently stops covering new directories. Found 2026-08-22 —
 # root-level proofs and every timestamps/manifests/*.ots sat calendar-only for weeks
 # because no glob visited them, and nothing reports a proof the loop never opens.
-for f in $(find . -name '*.ots' ! -name '*.bak' ! -path './.git/*' ! -path '*/node_modules/*' ! -path './scripts/legal-fixtures/*' ! -path './test/*' | sort); do
+for f in $(find . -name '*.ots' ! -name '*.bak' ! -path './.git/*' ! -path '*/node_modules/*' ! -path './scripts/legal-fixtures/*' ! -path './scripts/studio-fixtures/*' ! -path './test/*' | sort); do
     [ -e "$f" ] || continue
     total=$((total + 1))
     before=$(shasum -a 256 "$f" | cut -d' ' -f1)
