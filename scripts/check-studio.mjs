@@ -62,6 +62,25 @@ t(S.keepsOrder(["a", "c"], ["a", "b", "c"]) && !S.keepsOrder(["c", "a"], ["a", "
 t(S.isDay("2026-12-13") && !S.isDay("2026-02-30") && !S.isDay("x"), "a day is a day");
 // ⛔ The page's words carry no name from a list and no count of it.
 const page = readFileSync(root + "client/studio-page.ts", "utf8");
-t(!/entries|\.items|\.length\}/.test(page.replace(/s\.(failed|before|late)\.length/g, "")), "the page never reads the list's entries or counts them");
+t(!/entries|\.items|\.length\}/.test(page.replace(/^ +readLog: .*$/m, "").replace(/s\.(failed|before|late)\.length/g, "")), "the page never reads the list's entries or counts them");
+
+// ── one B-Skill version (studio-version.ts) ──────────────────────────────────────────────────────────────────────────────────────────────
+const out2 = await build({ stdin: { contents: `export * from "./studio-version";`, loader: "ts", resolveDir: root + "client" }, bundle: true, format: "esm", write: false, logLevel: "silent" });
+const V2 = await import("data:text/javascript;base64," + Buffer.from(out2.outputFiles[0].text).toString("base64"));
+const F = "a".repeat(64), text = (o = {}) => `b-skill/v1\nname: ${o.name ?? "examplecafe/menu"}\n${o.signer === null ? "" : `signer: ${o.signer ?? "@example"}\n`}version: ${o.version ?? 1}\nkind: skill\ndeal: thank-after\nlicense: cc0\n${o.lines ?? ""}salt: ${"0".repeat(32)}\nfile: ${F} SKILL.md\n`;
+// The published format's own vectors, copied: each must read (a reading stricter than the format would fail a good version).
+for (const v of JSON.parse(readFileSync(new URL("studio-fixtures/statements.json", import.meta.url)))) { const r = V2.readText(v.text); t(r && r.name === v.name && r.version === v.version, `the format's vector reads: ${v.name} ${v.version}`); }
+for (const [why, bad2] of [["a business with no signer", text({ signer: null })], ["a person with a signer line", text({ name: "@example/menu" })], ["version 2 with no previous", text({ version: 2 })], ["a line added", text() + "note: hello\n"], ["CRLF", text().replace(/\n/g, "\r\n")], ["no final newline", text().slice(0, -1)], ["a hidden direction mark", text().replace("SKILL", "SK\u202eILL")], ["a leading zero", text({ version: "01" })]])
+    t(V2.readText(bad2) === null, `refused: ${why}`);
+const good = text(), entry = { t: "record", index: 34, witnessedAt: "2026-12-12T06:49Z", claim: { sha256: sha(enc(good)), bytes: enc(good).length } }, OK = { ok: true, text: "Signed with @example's passkey" };
+const ver = (o = {}) => { const asked = []; return V2.checkVersionOf("examplecafe/menu", 1, { site: "https://thonly.com", get: async (u) => ("json" in o ? o.json : enc({ statement: o.text ?? good, record: { index: 34 }, opening: "opening" in o ? o.opening : { salt: "x" } })),
+    log: async () => o.log ?? { ok: true, size: 35, entries: o.entries ?? [entry] }, signer: async (e, op, at) => { asked.push(at); return o.signer ?? OK; } }).then((c) => ({ ...c, asked, v: V2.versionVerdict(c) })); };
+{ const c = await ver(); t(c.v === "signed" && c.record.index === 34 && c.asked.join() === "@example", "the text, its record and its signer: signed, and the name asked about is the signer's, never the business's"); }
+for (const [why, o, want] of [["no opening kept", { opening: undefined }, "unknown"], ["the press doesn't open", { signer: { ok: false, text: "" } }, "fails"], ["the passkey isn't on their page", { signer: { ok: null, text: "" } }, "unknown"], ["no record for this text", { entries: [{ ...entry, claim: { sha256: F } }] }, "fails"],
+    ["the same fingerprint with another length", { entries: [{ ...entry, claim: { ...entry.claim, bytes: 5 } }] }, "fails"], ["the log can't be read", { log: { ok: false, size: 0, entries: [] } }, "unknown"], ["not in the log yet", { entries: [], log: { ok: true, size: 34, entries: [] } }, "unknown"],
+    ["the text of another B-Skill", { text: text({ name: "examplecafe/other" }) }, "fails"], ["the text of another version", { text: text({ version: 2, lines: `previous: ${F}\n` }) }, "fails"], ["no such version", { json: null }, "unknown"], ["withdrawn", { entries: [entry, { t: "withdraw", index: 35, target: 34 }] }, "unknown"]])
+    { const c = await ver(o); t(c.v === want, `${why}: ${want === "fails" ? "fails" : "never said to be signed"}`); }
+t(V2.versionAt("/b-studio/thonly/shot-list/1")?.name === "thonly/shot-list" && V2.versionAt("/b-studio/B:7K3M-9XD2-QH4N/storyboard/2")?.name === "b:7k3m-9xd2-qh4n/storyboard" && V2.versionAt("/b-studio/@Thon/thank-you-letter/1")?.name === "@thon/thank-you-letter", "an address of each kind reads");
+t(!V2.versionAt("/b-studio/2026-12-13") && !V2.versionAt("/b-studio/thonly/shot-list") && !V2.versionAt("/b-studio/thonly/shot-list/0") && !V2.versionAt("/b-studio/a/../1"), "a day, a B-Skill with no version, and a climbing path do not");
 void draw;
 process.exit(bad ? 1 : 0);

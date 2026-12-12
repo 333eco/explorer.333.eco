@@ -1051,21 +1051,20 @@ async function agreementRoute() {
     await p.page(at, still);
 }
 
-/* ─────────────── B-Studio (roadmap A801) ─────────────── one day's order in B-Studio's search: ./studio, ./studio-page, their own chunk */
+/* ─────────────── B-Studio (roadmap A801) ─────────────── one day's order in B-Studio's search (./studio) or one B-Skill version (./studio-version), their own chunk */
 declare const STUDIO_CHUNK: string;
 let studioRun = 0;
-async function studioRoute(day: string | null) {
+async function studioRoute(path: string) {
     const mine = ++studioRun, m = await (import(STUDIO_CHUNK) as Promise<typeof import("./studio-page")>);
-    await m.studioPage({ view, link, head, card, tickNote, blockLink, full, date, when, proofs }).page(day, () => route().name === "bstudio" && mine === studioRun);
+    await m.studioPage({ view, link, head, card, tickNote, blockLink, full, date, when, proofs, readLog, signerOf }).page(path, () => route().name === "bstudio" && mine === studioRun);
 }
 
 /* ─────────────── Pages ─────────────── */
-function route(): { name: "origin" } | { name: "bmail" } | { name: "agreement" } | { name: "bstudio"; day: string | null } | { name: "ledger" } | { name: "legal" } | { name: "legalVersion"; host: string | null; doc: string; id: string | null } | { name: "record"; index: number } | { name: "proof"; index: number } | { name: "view"; src: string; entry: number | null } | { name: "corpus" } | { name: "doc"; slug: string } | { name: "unknown" } {
+function route(): { name: "origin" } | { name: "bmail" } | { name: "agreement" } | { name: "bstudio"; path: string } | { name: "ledger" } | { name: "legal" } | { name: "legalVersion"; host: string | null; doc: string; id: string | null } | { name: "record"; index: number } | { name: "proof"; index: number } | { name: "view"; src: string; entry: number | null } | { name: "corpus" } | { name: "doc"; slug: string } | { name: "unknown" } {
     const p = location.pathname.replace(/\/+$/, "");
     if (p === "/b-mail") return { name: "bmail" };
     if (p === "/agreement") return { name: "agreement" };
-    const bs = /^\/b-studio(?:\/(\d{4}-\d{2}-\d{2}))?$/.exec(p);
-    if (bs) return { name: "bstudio", day: bs[1] ?? null };
+    if (/^\/b-studio(\/|$)/.test(p)) return { name: "bstudio", path: p }; // its chunk reads the rest: a day, or one B-Skill version
     const rec = /^\/origin\/(\d{1,12})$/.exec(p), doc = /^\/corpus\/([a-z0-9-]+)$/.exec(p);
     const prf = /^\/origin\/(\d{1,12})\/proof$/.exec(p);
     if (prf) return { name: "proof", index: Number(prf[1]) };
@@ -1091,7 +1090,7 @@ function paint() {
     const r = route(), area = areaOf(r, LOG); // ./bmail-tab: /b-mail lights its own tab (A776), where it once lit B-Origin
     document.querySelectorAll<HTMLElement>("[data-nav]").forEach((a) => { if (a.dataset.nav === area) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     document.title = r.name === "unknown" ? `${CANT_OPEN()} · B-Explorer` : area in MARKS ? `${MARKS[area]} · B-Explorer` : area === "legal" ? `${LEGAL_TITLE()} · B-Explorer` : r.name === "ledger" ? `${say("Gratitude ledger", "បញ្ជីការដឹងគុណ")} · explorer.333.eco` : `${r.name === "view" ? say("A source file", "ឯកសារប្រភព") : r.name === "proof" ? say(`Proof of record #${r.index}`, `ភស្តុតាងនៃកំណត់ត្រា #${r.index}`) : r.name === "record" ? say(`Record #${r.index}`, `កំណត់ត្រា #${r.index}`) : area === "corpus" ? say("Corpus", "សារពើភ័ណ្ឌឯកសារ") : say("Records", "កំណត់ត្រា")} · B-Explorer`;
-    const run = r.name === "unknown" ? unknownPage() : r.name === "bmail" ? bmailPage() : r.name === "agreement" ? agreementRoute() : r.name === "bstudio" ? studioRoute(r.day) : r.name === "ledger" ? ledgerPage() : r.name === "legal" ? legalRoute(location.pathname, (p) => p.legalPage()) : r.name === "legalVersion" ? legalRoute(location.pathname, (p) => p.legalVersionPage(r.host, r.doc, r.id)) : r.name === "view" ? viewPage(r.src, r.entry) : r.name === "proof" ? proofPage(r.index) : r.name === "record" ? recordPage(r.index) : r.name === "doc" ? docPage(r.slug) : r.name === "corpus" ? corpusPage() : originPage();
+    const run = r.name === "unknown" ? unknownPage() : r.name === "bmail" ? bmailPage() : r.name === "agreement" ? agreementRoute() : r.name === "bstudio" ? studioRoute(r.path) : r.name === "ledger" ? ledgerPage() : r.name === "legal" ? legalRoute(location.pathname, (p) => p.legalPage()) : r.name === "legalVersion" ? legalRoute(location.pathname, (p) => p.legalVersionPage(r.host, r.doc, r.id)) : r.name === "view" ? viewPage(r.src, r.entry) : r.name === "proof" ? proofPage(r.index) : r.name === "record" ? recordPage(r.index) : r.name === "doc" ? docPage(r.slug) : r.name === "corpus" ? corpusPage() : originPage();
     run.catch((e) => view.replaceChildren(card(leg(false, say("That didn't work", "វាមិនដំណើរការទេ"), String(e.message ?? e)))));
 }
 function nav(path: string) {

@@ -1,0 +1,22 @@
+[
+ {
+  "name": "@example/storyboard",
+  "version": 1,
+  "text": "b-skill/v1\nname: @example/storyboard\nversion: 1\nkind: skill\ndeal: thank-after\nlicense: change-and-give\nsalt: 9677838199f12d36f5ee971d49f68abc\nfile: fc52ef06c6fc6486c2e99fa7b1076f6a7c85dad2c9d9318e7d643b44db450c8a SKILL.md\nfile: 5e7b62412322f4da66b656986140c74d0898e6e2944375283b186228bbf6163d examples/scene.md\nfile: 42f3f29fe589088e76a7cb01af1020255d7ae7df571219a634442d8b65cd3180 scripts/board.py\nfile: 9bd15d9d5626d38037eddc59426ffd28d3ba5738fa12b9a662ec585904310c54 scripts/shots.py\nsample: 29aef83195b27118a6c6b0780fc7dafe2d4daccd3eb82ecce12708f954f265b8 dusk.mp4\n"
+ },
+ {
+  "name": "@example/storyboard",
+  "version": 2,
+  "text": "b-skill/v1\nname: @example/storyboard\nversion: 2\nkind: skill\ndeal: thank-after\nlicense: change-and-give\nprevious: 8507ace78e15d07d901d9efac8697e36198a362d8fe891406ec77d6f8b733c46\nsalt: 134b792091e5e2cde29804f30ac5a762\nfile: 4fbbb26afd228c9c29214ea258b91d50011a72169f40b4a73440b982328d18d9 SKILL.md\nfile: b21523730d39c163bdb87d578cb622271ead62dd7000ace65fdf53998a08056e examples/scene.md\nfile: 3b2a303021dea4fdf8fcd775d106fbe7ac3daefcbc041872553b49eeb71cd5d9 scripts/board.py\nfile: 76adf2b4be8e5f0c30414df9c197e629c13c273d914eef397230b353b573e4ab scripts/shots.py\n"
+ },
+ {
+  "name": "B:7K3M-9XD2-QH4N/storyboard",
+  "version": 1,
+  "text": "b-skill/v1\nname: B:7K3M-9XD2-QH4N/storyboard\nversion: 1\nkind: prompt\ndeal: thank-after\nlicense: use-and-give\nforked-from: @example/storyboard 2 fbdfc980f37060fc92f9b8d66b42e3da3d8c9939a949fcb7b3a1d1b38c5b91d9\nsalt: 781530e64d1aa0f2a1be1650ad57aa93\nfile: 616e452cfb9aabfe531730b6356726b2c00fc4d2f3ec8ef13d2c2dfd6e0a34ab SKILL.md\n"
+ },
+ {
+  "name": "examplecafe/menu-film",
+  "version": 1,
+  "text": "b-skill/v1\nname: examplecafe/menu-film\nsigner: @example\nversion: 1\nkind: agent\ndeal: exchange\nlicense: use\nsalt: 0fc5a9922b5ae9d9b86bcf3a5f1ccc7f\nfile: bd5924d2137197d34e8517da234672b6121bffeac58f88b6a8fc464746bbbe14 AGENT.md\nfile: a641df66fa6e450600c9523a5909d96147a20faeac967af65e645656aa475853 SKILL.md\nsample: 398991009da1d251792eb353a0b7b185bc83e71e12e489e73228b554fc6cebc5 menu.mp4\n"
+ }
+]

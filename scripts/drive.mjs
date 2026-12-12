@@ -421,7 +421,7 @@ try {
         must(JSON.stringify(hosts) === JSON.stringify(wantHeads), `every document is grouped under its host, and the ones for every service last under "${SHARED}" (${hosts.join(", ")})`);
         const rows = await ev(`[...document.querySelectorAll('main a.ex-row')].map(a=>({href:a.getAttribute('href'),text:a.innerText,ok:[...a.querySelectorAll('.ex-ok')].map(p=>p.textContent),bad:a.querySelectorAll('.ex-bad').length,pills:[...a.querySelectorAll('.pill')].map(p=>p.textContent)}))`);
         must(rows.length === all.length && all.every(({ d, v }) => rows.some((r) => r.href === `/legal/${place(d)}/${v.id}` && r.text.includes(v.sha256.slice(0, 6)) && r.text.includes(v.dateLine.replace(/\.$/, "")))), `every version is listed with its date line and the first 6 hex of its fingerprint (${rows.length})`);
-        must(rows.every((r) => r.bad === 0 && r.ok.includes("3 timestamp authorities")), `each version's manifest and its three authorities' tokens were checked here (${rows.map((r) => r.ok.join("+")).join(" | ")})`);
+        must(rows.every((r) => r.bad === 0 && (r.ok.includes("3 timestamp authorities") || r.ok.includes("2 timestamp authorities"))), `each version's manifest and its authorities' tokens were checked here, at least two of the three (one may have been down the day it was stamped, as FreeTSA on 2026-12-12) (${rows.map((r) => r.ok.join("+")).join(" | ")})`);
         must(rows.every((r) => r.ok.includes("Bitcoin") || r.pills.includes("Waiting for a block. This takes a few hours.")), "each version's Bitcoin chip is a checked block or the live wording for a pending proof");
         const words = await body(); must(!BARRED.test(words) && !/\b\d+ (?:views|visits|checks)\b|\brank/i.test(words), "no barred word, no counter or rank on the list");
         const NULLISH = `/\\bnull\\b|\\bundefined\\b/.test(document.querySelector('main').innerText) || !!document.querySelector('main a[href*="/null/"], main a[href*="/undefined/"]')`;
@@ -876,8 +876,20 @@ try {
         drawnDay = { ...list, randomness: num, order: ["@example/x"] }; await go(`/b-studio/${D}`); await until(settled, "another order stated");
         must(/It doesn.t hold/.test(await body()) && /don.t give/.test(await body()), "CONTROL: an order the draw doesn't give, and it doesn't hold");
         await go("/b-studio/2026-12-12"); await until(settled, "a day with no list"); must(/No list is kept for this day/.test(await body()) && await ticked() === 0, "a day with no list says so, with no tick");
-        await go("/b-studio/2026-02-30"); await until(`/isn.t a day/.test(document.querySelector('main').innerText)`, "not a day"); must(true, "an address that isn't a day says so");
+        await go("/b-studio/2026-02-30"); await until(`/can.t open that address/.test(document.querySelector('main').innerText)`, "not a day"); must(true, "an address that isn't a day says so");
         await cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier: c }); forge = null; await cdp("Fetch.disable");
+    }
+    {   // One B-Skill version, against the live one THonly signed (record 34): its text, hashed here, found in the real log. Listed before B-Studio
+        // kept the press's opening, so while it has none the page must NOT say who signed; once it has one, it must.
+        const done = `!/Checking…|កំពុងពិនិត្យ…/.test(document.querySelector('main').innerText) && document.querySelector('main .ex-limit')`, at = "/b-studio/thonly/shot-list/1", live = "https://thonly.com/data/version/thonly/shot-list/1.json", v = await (await fetch(live)).json();
+        await size(390, 844, true); await go(at); await until(done, "a B-Skill version"); let txt = await body();
+        must(/record #34/.test(txt) && /name: thonly\/shot-list/.test(await ev(`document.querySelector('.ex-raw').textContent`)), "the signed text, found in the real log by its fingerprint"); await shot("44-bskill-version"); await noSideways("a B-Skill version");
+        must(v.opening ? /Signed with @thonly.s passkey/.test(txt) : /can.t be checked here/.test(txt) && !/Signed with @/.test(txt), v.opening ? "its passkey is one @thonly's page shows" : "with no opening kept, it never says who signed");
+        must(/Not checked here: whether this person may sign for it/.test(txt), "and says what it doesn't check about a business");
+        await ev(`document.querySelector('button[data-lang=km]').click()`); await until(`document.documentElement.lang==='km' && ${done}`, "in Khmer"); await shot("45-bskill-version-km"); await noSideways("a B-Skill version in Khmer"); await ev(`document.querySelector('button[data-lang=en]').click()`);
+        await cdp("Fetch.enable", { patterns: [{ urlPattern: "*thonly.com/data/version/*" }] }); forge = () => ({ body: JSON.stringify({ ...v, statement: v.statement.replace("license: cc0", "license: use") }) });
+        await go(at); await until(done, "the same version with its license changed"); txt = await body(); must(/It doesn.t hold/.test(txt) && /No record in the log is for this exact text/.test(txt), "CONTROL: one line of the text changed, and it doesn't hold"); await shot("46-bskill-tampered");
+        forge = null; await cdp("Fetch.disable");
     }
     must(errors.length === 0, `browser errors: ${errors.length ? errors.slice(0, 4).join(" || ").slice(0, 700) : "none"}`);
 } catch (e) { console.log("FAILED:", e.message.slice(0, 900)); code = 1; }
