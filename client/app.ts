@@ -430,7 +430,9 @@ async function readDocs() {
 //   repository, a link to its page, and "Bitcoin" only if its proof file loads. ⛔ The hold's reason is never shown here (it is the
 //   institution's workflow, not the paper's). A failed read shows no group — never a claim that there is none.
 const MANIFEST = "https://corpus.333.eco/manifest.json";
-interface Held { slug: string; title: string; genre: string; date: string; page: string | null; ots: boolean }
+/** Where a person reads a paper: the library, in their language (founder 2026-12-24). `read_at`, its first page, is still what the archive check asks about. */
+const readHref = (slug: string) => `https://corpus.333.eco${isKm() ? "/km" : ""}/read/${encodeURIComponent(slug)}`;
+interface Held { slug: string; title: string; genre: string; date: string; ots: boolean }
 let held: Held[] | null = null;
 async function readHeld(list: Doc[]): Promise<Held[]> {
     if (held) return held;
@@ -443,9 +445,8 @@ async function readHeld(list: Doc[]): Promise<Held[]> {
         const src = base + x.path, res = await fetch(src); if (!res.ok) return null;
         const fm = /^---\n([\s\S]*?)\n---/.exec(await res.text())?.[1] ?? "";
         const get = (k: string) => (new RegExp(`^${k}:\\s*(.*)$`, "m").exec(fm)?.[1] ?? "").trim().replace(/^"(.*)"$/, "$1");
-        const venue = get("venue").split(/\s/)[0];
         const ots = await fetch(`${src}.ots`).then((o) => o.ok).catch(() => false);
-        return { slug: x.slug, title: get("title") || x.slug, genre: x.path.split("/")[0], date: get("date"), page: /^[a-z0-9.-]+\.[a-z]+\//.test(venue) ? `https://${venue}` : null, ots };
+        return { slug: x.slug, title: get("title") || x.slug, genre: x.path.split("/")[0], date: get("date"), ots };
     }));
     held = (out.filter(Boolean) as Held[]).sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
     return held;
@@ -471,7 +472,7 @@ async function corpusPage() {
             ...all.slice(0, shownDocs).map((d) => "sha256" in d
                 ? h("a", { class: "card ex-doc", href: `/corpus/${d.slug}` }, ...cardTitle(d), h("span", {}, `${genre(d.genre)} · ${date(d.date)} · `, h("span", { class: "ex-mono" }, short(d.sha256))),
                     h("span", { class: "ex-chips" }, d.opentimestamps ? h("span", { class: "pill on" }, "Bitcoin") : null, d.doi ? h("span", { class: "pill on" }, "DOI") : null))
-                : h("a", { class: "card ex-doc", href: d.page ?? "/corpus", rel: "noopener" }, h("b", {}, d.title), h("span", {}, `${genre(d.genre)} · ${date(d.date)}`),
+                : h("a", { class: "card ex-doc", href: readHref(d.slug), rel: "noopener" }, h("b", {}, d.title), h("span", {}, `${genre(d.genre)} · ${date(d.date)}`),
                     h("span", { class: "ex-chips" }, d.ots ? h("span", { class: "pill on" }, "Bitcoin") : null, h("span", { class: "pill" }, say("Not yet archived", "មិនទាន់ដាក់បណ្ណសារ"))))),
             all.length > shownDocs ? h("button", { type: "button", class: "btn ghost ex-more", onclick: () => { shownDocs += PAGE; fill(); } }, say("Show more", "បង្ហាញបន្ថែម")) : null].filter(Boolean) as Node[]));
     };
@@ -686,7 +687,7 @@ async function docPage(slug: string) {
     const earlyBox = h("div", {}), versionsBox = h("div", {});
     const paint = () => { const x = histories.get(d.slug)?.x; if (!x || route().name !== "doc") return; earlyBox.replaceChildren(howEarly(x)); const v = versionsCard(d, x); if (v) versionsBox.replaceChildren(v); else versionsBox.replaceChildren(); };
     view.replaceChildren(docHead(d, `${genre(d.genre)} · ${date(d.date)} · ${d.licence}`),
-        card(h("dl", { class: "ex-kv" }, h("dt", {}, say("Fingerprint (SHA-256)", "ស្នាមម្រាមដៃ (SHA-256)")), h("dd", { class: "ex-mono" }, full(d.sha256)), h("dt", {}, say("Source", "ប្រភព")), h("dd", {}, d.source_url ? link(viewHref(d.source_url), d.path) : d.path)), d.read_at ? h("p", { class: "ex-gap" }, link(/^https?:\/\//.test(d.read_at) ? d.read_at : `https://${d.read_at}`, say("Read it", "អានវា"))) : null),
+        card(h("dl", { class: "ex-kv" }, h("dt", {}, say("Fingerprint (SHA-256)", "ស្នាមម្រាមដៃ (SHA-256)")), h("dd", { class: "ex-mono" }, full(d.sha256)), h("dt", {}, say("Source", "ប្រភព")), h("dd", {}, d.source_url ? link(viewHref(d.source_url), d.path) : d.path)), d.read_at ? h("p", { class: "ex-gap" }, link(readHref(d.slug), say("Read it", "អានវា"))) : null),
         earlyBox, versionsBox, legs, tickNote(), card(h("p", {}, say("A timestamp proves when this text existed. It never proves that the text is true.", "ត្រាពេលវេលាបង្ហាញថាអត្ថបទនេះមាននៅពេលណា។ វាមិនដែលបង្ហាញថាអត្ថបទនេះពិតទេ។")), h("p", { class: "fine ex-gap" }, say("Your browser reads this page's dates directly from mempool.space, GitHub, Zenodo and the Internet Archive.", "កម្មវិធីរុករករបស់អ្នកអានកាលបរិច្ឆេទនៃទំព័រនេះដោយផ្ទាល់ពី mempool.space, GitHub, Zenodo និង Internet Archive។"))), link("/corpus", say("All documents", "ឯកសារទាំងអស់")));
     historyOf(d, paint);
     await liveLegs(d, legs);
