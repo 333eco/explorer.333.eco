@@ -1,26 +1,41 @@
-.ex-search{display:flex;gap:8px;align-items:stretch;margin:14px 0 6px}.ex-search input{flex:1;min-width:0;font:inherit;font-size:var(--fs-16);padding:10px 12px;border-radius:12px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink)}
-.ex-search .btn{width:auto;margin:0;padding-inline:16px}
-.ex-file{display:inline-block;margin:2px 0 16px;font-size:var(--fs-14);color:var(--accent);cursor:pointer;text-decoration:underline}.ex-file input{position:absolute;width:1px;height:1px;opacity:0}
-.ex-table{width:100%;border-collapse:collapse;font-size:var(--fs-14)}.ex-table th{text-align:left;font-weight:600;color:var(--ink-dim);padding:6px 8px 6px 0;border-bottom:1px solid var(--line-strong)}.ex-table td{padding:9px 8px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
-.ex-scroll{overflow-x:auto}.ex-mono{font-family:var(--font-mono);font-size:var(--fs-12);overflow-wrap:anywhere}
-.ex-kv{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:6px 14px;margin:0}.ex-kv dt{color:var(--ink-dim)}.ex-kv dd{margin:0;overflow-wrap:anywhere}
-.ex-leg{padding:11px 0;border-top:1px solid var(--line)}.ex-leg:first-of-type{border-top:0}.ex-leg b{display:block;font-weight:650}.ex-leg p{margin:3px 0 0;overflow-wrap:anywhere}
-.ex-ok::before{content:"✓ ";color:var(--accent)}.ex-bad{color:var(--danger,#b3261e)}
-.ex-row{display:block;text-decoration:none;color:inherit;padding:12px 0;border-top:1px solid var(--line)}.ex-row:first-child{border-top:0}.ex-row b{display:block;font-weight:650;color:var(--ink)}.ex-row span{font-size:var(--fs-14);color:var(--ink-dim)}.ex-row:hover b{color:var(--accent)}
-.ex-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+/* B-Explorer's own parts. Tokens and shared parts come from hb.css (login.333.eco's copy, never edited here); a value typed here would be a second
+   design. Explorer used two rules of origin.css, so it no longer ships that file (2026-12-27): .pill is below, the menu is hb.css's own. */
+.pill{flex:none;padding:2px 10px;border-radius:var(--r-pill);border:1px solid var(--line-strong);color:var(--ink-dim);font-size:var(--fs-12);font-weight:600;white-space:nowrap}
+.pill.on{background:var(--wash);border-color:var(--edge);color:var(--accent)}
+.sm{font-size:inherit;vertical-align:baseline;margin-left:0} /* the glyph is already small and raised: raising it again floated it off the word */
+/* Share, at the language switch's height in both languages (hb.css A662) */
+header .btn.ex-share{display:inline-flex;align-items:center;height:34px;padding:0 14px;line-height:1}@media (max-width:560px){header .btn.ex-share{height:28px;padding:0 11px;font-size:var(--fs-12)}}
+/* a page's title, then its panels */
+#view>div:has(>h1){margin:26px 0 18px}#view h1{margin:0 0 6px;overflow-wrap:break-word;text-wrap:pretty}#view .lede{margin:0;max-width:40rem;text-wrap:pretty}
+.hero>div:has(>h1){margin:0}.hero .lede{margin:0 auto!important;max-width:34rem!important}
+.ex-whole{white-space:nowrap}
+/* a search: its field and its button, one line */
+.ex-search{display:flex;gap:8px;align-items:stretch;margin:14px 0 6px}.ex-search input{flex:1;min-width:0;font:inherit;font-size:var(--fs-16);padding:12px 18px;border-radius:var(--r-pill);border:1px solid var(--line-strong);background:var(--field);color:var(--ink)}
+.ex-search input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.ex-search .btn{width:auto;margin:0;padding:12px 22px}.card .ex-search{margin-top:0}.card .ex-search .btn:not(.small){margin-top:0}
+.hero .ex-search{max-width:30rem;margin:22px auto 6px}.hero .fine{max-width:30rem;margin:4px auto 0;text-wrap:balance}
+.ex-file{position:relative;display:inline-block;margin:2px 0 4px;padding:5px 0;font-size:var(--fs-14);color:var(--accent);cursor:pointer;text-decoration:underline}.ex-file input{position:absolute;left:0;bottom:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);opacity:0}
+.ex-table{width:100%;border-collapse:collapse;font-size:var(--fs-14)}.ex-table th{text-align:left;font-weight:600;color:var(--ink-dim);padding:6px 8px 8px 0;border-bottom:1px solid var(--line-strong)}.ex-table td{padding:11px 8px 11px 0;border-bottom:1px solid var(--line);vertical-align:baseline}.ex-table tbody tr:last-child td{border-bottom:0}
+.ex-scroll{overflow-x:auto}.ex-mono{font-family:var(--font-mono);font-size:var(--fs-12);overflow-wrap:anywhere}h2.ex-mono{font-size:var(--fs-16)}
+.ex-kv{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:8px 18px;margin:0;font-size:var(--fs-14)}.ex-kv dt{color:var(--ink-dim)}.ex-kv dd{margin:0;overflow-wrap:anywhere}.ex-kv dd a{display:inline-block;padding:3px 0}
+/* one check: a round tick only when it was done on the page just now */
+.ex-leg{padding:14px 0;border-top:1px solid var(--line)}.ex-leg:first-of-type{border-top:0}.card>.ex-leg:first-child{padding-top:0}.card>.ex-leg:last-child{padding-bottom:0}
+.ex-leg b{display:block;font-weight:650}.ex-leg p{margin:3px 0 0;overflow-wrap:anywhere}
+.ex-ok::before{content:"✓";display:inline-grid;place-items:center;width:22px;height:22px;margin-right:9px;border-radius:50%;background:var(--wash);color:var(--accent);font:700 var(--fs-12)/1 var(--font-text);vertical-align:1px}.pill.ex-ok::before{content:"✓ ";display:inline;margin:0;background:none;font:inherit;vertical-align:baseline}.ex-bad{color:var(--danger,#b3261e)}
+.ex-row{display:block;text-decoration:none;color:inherit;padding:14px 0;border-top:1px solid var(--line)}.ex-row:first-child,h2+.ex-row{border-top:0}.card>.ex-row:last-child{padding-bottom:0}.ex-row b{display:block;font-weight:650;color:var(--ink)}.ex-row span{font-size:var(--fs-14);color:var(--ink-dim)}.ex-row:hover b{color:var(--accent)}
+.ex-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .ex-more{width:100%}.ex-gap{margin-top:14px}
-.ex-count{margin:4px 0 12px}
-a.ex-doc{display:block;text-decoration:none;color:inherit;margin-bottom:10px}a.ex-doc b{display:block;font-weight:650;color:var(--ink);margin-bottom:4px}a.ex-doc>span{font-size:var(--fs-14);color:var(--ink-dim)}a.ex-doc:hover{border-color:var(--accent)}a.ex-doc:hover b{color:var(--accent)}
+.ex-count{margin:10px 0 14px}.fine+.card,.ex-count+.fine{margin-top:14px}
+a.ex-doc{display:block;text-decoration:none;color:inherit}a.ex-doc b{display:block;font-weight:650;color:var(--ink);margin-bottom:4px;text-wrap:pretty}a.ex-doc>span{font-size:var(--fs-14);color:var(--ink-dim)}a.ex-doc:hover b{color:var(--accent)}
 .ex-sub{margin:0 0 8px;font-size:var(--fs-16);line-height:1.45;color:var(--ink);overflow-wrap:anywhere}a.ex-doc .ex-sub{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin:0 0 6px;font-size:var(--fs-14)}
-.ex-row{display:block}a.ex-row{text-decoration:none}
-
-.ex-first{border-top:0;border-left:3px solid var(--accent);background:var(--wash);border-radius:0 12px 12px 0;padding:11px 12px;margin:0 0 4px}
+.ex-first{border-top:0;background:var(--wash);border-radius:18px;padding:14px 16px;margin:6px 0 4px}.card>.ex-leg.ex-first:last-child{padding-bottom:14px}.ex-first+.ex-leg{border-top:0}.ex-leg+.ex-mono{padding-bottom:14px}.card.ex-first{box-shadow:0 0 0 2px var(--edge);background:var(--surface);border-radius:var(--r);padding:20px;margin:0 0 14px}
 .ex-ver .ex-chips{margin:4px 0 0}.ex-ver .ex-chips:empty{display:none}
-.ex-note{font-style:italic;margin:-2px 4px 14px}
-.ex-kinds{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0}.ex-kinds .pill{font:inherit;font-size:var(--fs-12);padding:6px 12px;background:none;cursor:pointer}.ex-kinds .pill.on{background:var(--wash)}
-.ex-raw{margin:8px 0 0;font-size:var(--fs-12);white-space:pre-wrap;overflow-wrap:anywhere}.ex-entry{margin-bottom:10px}.card details summary{cursor:pointer;font-weight:600}.card details{margin-top:12px}.ex-entry details{margin:0}
+.ex-note{font-style:italic;margin:0 20px 16px;text-wrap:pretty}
+.ex-kinds{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 4px}.ex-kinds .pill{font:inherit;font-size:var(--fs-14);font-weight:600;padding:7px 14px;background:none;cursor:pointer}.ex-kinds .pill:hover{border-color:var(--ink-faint)}.ex-kinds .pill.on{background:var(--surface);border-color:var(--edge)}
+/* a line to copy, and a file as it is */
+.code{margin:12px 0;padding:14px 16px;border-radius:16px;background:var(--bg);overflow-x:auto;font-family:var(--font-mono);font-size:var(--fs-12);line-height:1.55;color:var(--ink)}.code code{font:inherit}
+.ex-raw{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.ex-entry{margin-bottom:10px}.card details summary{cursor:pointer;font-weight:600}.card details{margin-top:12px}.ex-entry details{margin:0}
 /* The ledger page's receipt box: the whole width of its card (founder 2026-11-07). */
-.ex-receipt { display: block; width: 100%; box-sizing: border-box; margin: .5rem 0; font: inherit; font-family: var(--mono, ui-monospace, monospace); font-size: var(--fs-16); }
+.ex-receipt{display:block;width:100%;margin:10px 0;padding:12px 16px;border:1px solid var(--line-strong);border-radius:16px;background:var(--field);color:var(--ink);font:var(--fs-16) var(--font-mono)}
 /* A B-Mail's signed body, as text (founder 2026-11-12). */
 .ex-mail{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0 0;font:inherit;line-height:1.55}
 /* A645 (2026-11-19): every page paints a short "Reading…" card, then its checked results. hb.css pins the footer to the bottom of a short
@@ -30,8 +45,12 @@ main#view{min-height:100vh;min-height:100svh}
 /* every link a 24 px target (founder 2026-11-20, /beautify round 4): a record number in a table cell (8–17 px wide), a link standing alone in
    main (18 px), the legend's Source link (17 px) */
 .ex-table td>a{display:inline-flex;align-items:center;min-width:24px;min-height:24px}.app>main>a:not(.btn),.ex-leg p>a{display:inline-block;padding:3px 0}
-/* On a phone a label sits over its value: a two-column list squeezed its values beside a 110 px label (founder 2026-11-20, tables on phones). */
-@media (max-width:600px){.ex-kv{grid-template-columns:1fr;gap:2px}.ex-kv dd{margin-bottom:10px}}
+/* On a phone a label sits over its value: a two-column list squeezed its values beside a 110 px label (founder 2026-11-20, tables on phones).
+   A record's four short facts keep label and value on one line, so a list of records is half as long (2026-12-27). */
+@media (max-width:600px){.ex-kv{grid-template-columns:1fr;gap:2px}.ex-kv dd{margin-bottom:12px}.ex-kv dd:last-child{margin-bottom:0}
+  .ex-table:has(td[data-label]) tbody td{display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:0 10px;align-items:baseline;padding:3px 0;border:0}.ex-table:has(td[data-label]) tbody td::before{margin:0;font:400 var(--fs-14)/1.5 var(--font-text)}html[lang=km] .ex-table:has(td[data-label]) tbody td::before{font-family:var(--font-khmer),var(--font-text)}.ex-table tbody td>.fine{grid-column:2;margin:0}.ex-table tbody td>a{justify-self:start;min-height:24px;font-weight:650}
+  .ex-table:has(td[data-label]) tbody tr{padding:12px 0;border-bottom:1px solid var(--line)}.ex-table:has(td[data-label]) tbody tr:last-child{border-bottom:0}
+  .hero{padding:30px 20px}.hero .ex-search{flex-wrap:wrap}.hero .ex-search>*{flex:1 1 100%;text-align:center}.ex-search .btn{padding-inline:18px}}
 .ex-files.ex-over{outline:2px dashed var(--accent);outline-offset:4px}
 /* The Legal tab (A709): what a timestamp shows sits in its own card, apart from where the text is served (boards E9, E10). */
-.ex-limit{background:var(--wash)}.ex-row .ex-chips .pill{font-size:var(--fs-12)}
+.ex-limit{background:var(--wash);box-shadow:none}.ex-row .ex-chips .pill{font-size:var(--fs-12)}

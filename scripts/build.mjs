@@ -33,7 +33,7 @@ if (Object.keys(app.metafile.inputs).some((p) => /client\/legal(-page)?\.ts$/.te
 if (Object.keys(app.metafile.inputs).some((p) => /client\/studio(-page)?\.ts$|@333eco[\\/]primitives/.test(p))) throw new Error("app.js would carry the B-Studio tab: the first load grows by it");
 if (Object.keys(app.metafile.inputs).some((p) => /client\/agreement-(page|words|deps)\.ts$|origin-verify[\\/]agreement\.mjs$/.test(p))) throw new Error("app.js would carry the B-Agreement tab: the first load grows by it");
 // The first load's stylesheets are minified in dist only (2026-12-12): the sources in public/ stay as vendored and readable.
-for (const f of ["hb.css", "origin.css", "explorer.css"]) writeFileSync(`${dist}/${f}`, transformSync(readFileSync(`${dist}/${f}`, "utf8"), { loader: "css", minify: true, target: ["safari17", "chrome113"] }).code);
+for (const f of ["hb.css", "explorer.css"]) writeFileSync(`${dist}/${f}`, transformSync(readFileSync(`${dist}/${f}`, "utf8"), { loader: "css", minify: true, target: ["safari17", "chrome113"] }).code);
 // ⚠️ The 333.eco zone's browser cache setting holds .js and .css for 4 hours on this host, even over no-cache (measured 2026-11-04: a good deploy read as the old site). HTML is left alone, so each asset's address carries a hash of its bytes: fresh HTML always names the current files.
 const shell = readFileSync(root + "client/index.html", "utf8").replace(/((?:src|href)=")\/([\w.-]+\.(?:js|css))"/g, (_, attr, file) => `${attr}/${file}?v=${createHash("sha256").update(readFileSync(`${dist}/${file}`)).digest("hex").slice(0, 10)}"`);
 writeFileSync(dist + "/index.html", shell);
