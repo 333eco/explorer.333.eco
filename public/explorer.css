@@ -50,7 +50,7 @@ main#view{min-height:100vh;min-height:100svh}
 @media (max-width:600px){.ex-kv{grid-template-columns:1fr;gap:2px}.ex-kv dd{margin-bottom:12px}.ex-kv dd:last-child{margin-bottom:0}
   .ex-table:has(td[data-label]) tbody td{display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:0 10px;align-items:baseline;padding:3px 0;border:0}.ex-table:has(td[data-label]) tbody td::before{margin:0;font:400 var(--fs-14)/1.5 var(--font-text)}html[lang=km] .ex-table:has(td[data-label]) tbody td::before{font-family:var(--font-khmer),var(--font-text)}.ex-table tbody td>.fine{grid-column:2;margin:0}.ex-table tbody td>a{justify-self:start;min-height:24px;font-weight:650}
   .ex-table:has(td[data-label]) tbody tr{padding:12px 0;border-bottom:1px solid var(--line)}.ex-table:has(td[data-label]) tbody tr:last-child{border-bottom:0}
-  .hero{padding:30px 18px}.ex-search input{padding-inline:15px}.ex-search .btn{padding-inline:18px}}
+  .hero{padding:30px 20px}.hero .ex-search{flex-wrap:wrap}.hero .ex-search>*{flex:1 1 100%;text-align:center}.ex-search .btn{padding-inline:18px}}
 .ex-files.ex-over{outline:2px dashed var(--accent);outline-offset:4px}
 /* The Legal tab (A709): what a timestamp shows sits in its own card, apart from where the text is served (boards E9, E10). */
 .ex-limit{background:var(--wash);box-shadow:none}.ex-row .ex-chips .pill{font-size:var(--fs-12)}
