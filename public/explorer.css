@@ -29,7 +29,7 @@ a.ex-doc{display:block;text-decoration:none;color:inherit}a.ex-doc b{display:blo
 .ex-sub{margin:0 0 8px;font-size:var(--fs-16);line-height:1.45;color:var(--ink);overflow-wrap:anywhere}a.ex-doc .ex-sub{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin:0 0 6px;font-size:var(--fs-14)}
 .ex-first{border-top:0;background:var(--wash);border-radius:18px;padding:14px 16px;margin:6px 0 4px}.card>.ex-leg.ex-first:last-child{padding-bottom:14px}.ex-first+.ex-leg{border-top:0}.ex-leg+.ex-mono{padding-bottom:14px}.card.ex-first{box-shadow:0 0 0 2px var(--edge);background:var(--surface);border-radius:var(--r);padding:20px;margin:0 0 14px}
 .ex-ver .ex-chips{margin:4px 0 0}.ex-ver .ex-chips:empty{display:none}
-.ex-note{margin:0 20px 16px;text-wrap:pretty}
+.ex-note{font-style:italic;margin:0 20px 16px;text-wrap:pretty}
 .ex-kinds{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 4px}.ex-kinds .pill{font:inherit;font-size:var(--fs-14);font-weight:600;padding:7px 14px;background:none;cursor:pointer}.ex-kinds .pill:hover{border-color:var(--ink-faint)}.ex-kinds .pill.on{background:var(--surface);border-color:var(--edge)}
 /* a line to copy, and a file as it is */
 .code{margin:12px 0;padding:14px 16px;border-radius:16px;background:var(--bg);overflow-x:auto;font-family:var(--font-mono);font-size:var(--fs-12);line-height:1.55;color:var(--ink)}.code code{font:inherit}
