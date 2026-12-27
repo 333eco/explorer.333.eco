@@ -1,25 +1,29 @@
 /* HeartBank® identity pages — one stylesheet for login.333.eco, sign.333.eco and origin.333.eco. Ported from the drawings on
    demo.333.eco (board.css): same tokens, same components; made responsive (the boards are drawn at 390 px) and set to follow
    the person's own light/dark setting, which the footer toggle (Auto / Light / Dark, theme.js) may override. The three services
-   each ship an IDENTICAL copy (a test in each repo pins the hash). */
+   each ship an IDENTICAL copy (a test in each repo pins the hash).
+   ⭐ THE FRONT DOORS' LOOK, without a scene (founder 2026-12-24, MA A861; /beautify): a pale page, white rounded panels, one rounded bar at the
+   top and one at the foot, pill buttons, titles and the wordmark in Newsreader. Every site that ships this file also serves
+   /fonts/newsreader-latin-600.woff2 (login's copy, with its LICENSE-OFL.txt) and allows it: font-src 'self'. */
+@font-face{font-family:"Newsreader";font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/newsreader-latin-600.woff2) format("woff2");unicode-range:U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+2013-2014,U+2018-2019,U+201C-201D,U+2022,U+2026,U+2120,U+2122}
 :root{
-  --bg:#fcfbfe; --surface:#f4f1fb; --surface-2:#ebe7f5; --line:rgba(20,16,30,.12); --line-strong:rgba(20,16,30,.28);
+  --bg:#f5f2fb; --surface:#fff; --field:#fff; --panel-line:rgba(20,16,30,.09); --lift:0 6px 24px rgba(40,26,80,.06); --surface-2:#ebe7f5; --line:rgba(20,16,30,.12); --line-strong:rgba(20,16,30,.28);
   --ink:#16141c; --ink-dim:#5b5766; --ink-faint:#6e6a79;
   --accent:#0f52ba; --accent-ink:#fff; --danger:#b3261e;
   --wash:color-mix(in oklab,var(--accent) 9%,transparent); --edge:color-mix(in oklab,var(--accent) 30%,transparent);
-  --font-text:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif; --font-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
-  --font-khmer:"Noto Sans Khmer","Khmer Sangam MN",sans-serif; --r:16px; --r-pill:999px; color-scheme:light;
+  --font-display:"Newsreader",Georgia,serif,sans-serif; --font-text:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif; --font-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --font-khmer:"Noto Sans Khmer","Khmer Sangam MN",sans-serif; --r:24px; --r-pill:999px; --panel:0 0 0 1px var(--panel-line),var(--lift); color-scheme:light;
   /* THE TYPE SCALE, every estate site (founder 2026-11-20): 12 footer + fine print · 14 secondary, labels, pills · 16 body, fields,
      buttons · 20 section + card titles · 28 / 40 page titles below / at 1024 px (a step, never a fluid size). No size outside it. */
   --fs-12:12px; --fs-14:14px; --fs-16:16px; --fs-20:20px; --fs-28:28px; --fs-40:40px; --fs-title:var(--fs-28);
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){
-  --bg:#0a0a0f; --surface:#17171d; --surface-2:#1f1f27; --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.18);
+  --bg:#0a0a0f; --surface:#17171d; --field:#0a0a0f; --panel-line:rgba(255,255,255,.09); --lift:0 0 0 transparent; --surface-2:#1f1f27; --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.18);
   --ink:#f5f5f7; --ink-dim:#9b9ba5; --ink-faint:#888893;
   --accent:color-mix(in oklab,#0f52ba 55%,#fff); --accent-ink:#0a0a0f; --danger:#ff8a80; color-scheme:dark;
 }}
 :root[data-theme=dark]{
-  --bg:#0a0a0f; --surface:#17171d; --surface-2:#1f1f27; --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.18);
+  --bg:#0a0a0f; --surface:#17171d; --field:#0a0a0f; --panel-line:rgba(255,255,255,.09); --lift:0 0 0 transparent; --surface-2:#1f1f27; --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.18);
   --ink:#f5f5f7; --ink-dim:#9b9ba5; --ink-faint:#888893;
   --accent:color-mix(in oklab,#0f52ba 55%,#fff); --accent-ink:#0a0a0f; --danger:#ff8a80; color-scheme:dark;
 }
@@ -30,32 +34,42 @@ html,body{margin:0;background:var(--bg)}
 body{color:var(--ink);font:var(--fs-16)/1.5 var(--font-text);-webkit-font-smoothing:antialiased}
 html[lang=km] body{font-family:var(--font-khmer),var(--font-text);line-height:1.7}
 a{color:var(--accent)}
-.app{max-width:44rem;margin:0 auto;padding:0 20px 28px;min-height:100vh;display:flex;flex-direction:column}
-header{display:flex;align-items:center;justify-content:space-between;padding:18px 0 10px}
-.wordmark{font-weight:600;font-size:var(--fs-20);white-space:nowrap;letter-spacing:-.01em;
-  --emblem-cap:.68em;--emblem-size:calc(var(--emblem-cap)*1.1);--emblem-box:calc(var(--emblem-size)/.7534)}
+.app{max-width:46rem;margin:0 auto;padding:12px 16px 16px;min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between}
+.app>header{min-height:56px;padding:8px 11px 8px 20px;border-radius:28px;background:var(--surface);box-shadow:var(--panel)}
+/* Newsreader's capitals are .676em tall (its own glyphs, 2026-12-26), and its ® is already drawn raised (top at .688em): .8em up .157em puts its top level with them. */
+.wordmark{font-family:var(--font-display);font-weight:600;font-size:var(--fs-20);white-space:nowrap;letter-spacing:-.01em;
+  --emblem-cap:.676em;--emblem-size:calc(var(--emblem-cap)*1.1);--emblem-box:calc(var(--emblem-size)/.7534)}
 .wordmark svg{width:var(--emblem-box);height:var(--emblem-box);color:var(--accent);vertical-align:baseline;
   margin-top:calc(var(--emblem-box)*-.09312);margin-bottom:calc(var(--emblem-box)*-.15333);
   margin-left:calc(var(--emblem-box)*-.15343 + 1px);margin-right:calc(var(--emblem-box)*-.09312 - 1px)}
-.wordmark sup{font-size:.55em;font-weight:500;vertical-align:.62em;margin-left:.06em;line-height:0}
+.wordmark sup{font-size:.8em;font-weight:600;vertical-align:.157em;margin-left:.02em;line-height:0}
 .seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:var(--r-pill);padding:2px;font-size:var(--fs-12)}
 .seg>span,.seg>a,.seg>button{padding:3px 10px;border-radius:var(--r-pill);color:var(--ink-dim);text-decoration:none;background:none;border:0;font:inherit;cursor:pointer}
 .seg .on,.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 main{flex:1}
-h1{font-size:var(--fs-title);line-height:1.2;margin:14px 0 6px;letter-spacing:-.015em}
+h1,h2{font-family:var(--font-display);font-weight:600;letter-spacing:-.012em;text-wrap:balance}
+html[lang=km] :is(h1,h2){font-family:var(--font-khmer),var(--font-text);letter-spacing:0}
+h1{font-size:var(--fs-title);line-height:1.15;margin:26px 0 8px}html[lang=km] h1{line-height:1.5}
 h3{font-size:var(--fs-16)}/* a sub-heading: 16, bold — a bare h3 fell to the browser's 18.72 px, off the scale (developers /log-in, 2026-11-20) */
-h2{font-size:var(--fs-20);margin:18px 0 6px}
-.lede{color:var(--ink-dim);margin:0 0 18px}
-.card{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:16px;margin:0 0 12px}
+h2{font-size:var(--fs-20);line-height:1.3;margin:28px 0 8px}html[lang=km] h2{line-height:1.6}
+.lede{color:var(--ink-dim);margin:0 0 20px;text-wrap:pretty}
+.card{border:0;border-radius:var(--r);background:var(--surface);box-shadow:var(--panel);padding:20px;margin:0 0 14px}
+/* A card that is a link: its arrow, drawn (never read aloud), and it answers the pointer. */
+a.card{position:relative;padding-right:52px;text-decoration:none;color:inherit;transition:box-shadow .2s}
+a.card::after{content:"";position:absolute;right:24px;top:50%;width:9px;height:9px;margin-top:-5px;border:solid var(--ink-faint);border-width:2px 2px 0 0;transform:rotate(45deg)}
+a.card:hover{box-shadow:0 0 0 2px var(--edge),var(--lift)}a.card:hover::after{border-color:var(--accent)}
 .card h2{font-size:var(--fs-20);margin:0 0 6px}.card p{margin:0;color:var(--ink-dim);font-size:var(--fs-14)}
-.note{border-left:3px solid var(--accent);background:var(--wash);border-radius:0 12px 12px 0;padding:12px 14px;font-size:var(--fs-14);margin:0 0 12px}
-.btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font:600 var(--fs-16) var(--font-text);text-align:center;text-decoration:none;
+.note{background:var(--wash);border-radius:18px;padding:14px 18px;font-size:var(--fs-14);margin:0 0 14px}
+.btn{display:block;width:100%;border:0;border-radius:var(--r-pill);padding:15px;font:600 var(--fs-16) var(--font-text);text-align:center;text-decoration:none;
   background:var(--accent);color:var(--accent-ink);margin:8px 0 0;cursor:pointer}
 html[lang=km] .btn{font-family:var(--font-khmer),var(--font-text)}
-.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line-strong)}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line-strong)}.btn.ghost:hover{border-color:var(--ink-faint)}
 .btn svg{vertical-align:-3px;margin-right:6px}
+h1+.btn{margin-top:18px}h2+.btn{margin-top:12px}
+.card .btn:not(.small){margin-top:12px}.card>.btn:first-child,.card>form:first-child>.btn:first-child{margin-top:0}.card :is(.btn,form)+p{margin-top:12px}
 label{display:block;font-size:var(--fs-14);color:var(--ink-dim);margin-top:12px}
-.field{display:block;width:100%;border:1px solid var(--line-strong);border-radius:12px;padding:12px 14px;background:var(--bg);color:var(--ink);font:var(--fs-16) var(--font-text);margin-top:6px}
+.field{display:block;width:100%;border:1px solid var(--line-strong);border-radius:16px;padding:13px 16px;background:var(--field);color:var(--ink);font:var(--fs-16) var(--font-text);margin-top:6px}
 /* /build Default 19 §no-zoom-fields (founder 2026-11-19): every text field at least 16px, so an iPhone never zooms when one is tapped; a field with no size of its own gets 16px (zero specificity, so a larger component wins); a rule that sets a field's size sets 16px or more. */
 :where(input:not([type=checkbox],[type=radio],[type=range],[type=file]),textarea,select){font-size:var(--fs-16)}
 .field:focus-visible,.btn:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -64,17 +78,28 @@ label{display:block;font-size:var(--fs-14);color:var(--ink-dim);margin-top:12px}
    advance 1ch + 1ch of letter-spacing, so each lands on a 2ch cell: the cells start at .5ch, the text at 1ch, and the field is 13ch
    wide, so the sixth digit's trailing space never scrolls it. Login's pages cap it at six digits (maxlength). */
 .otp{font:600 var(--fs-28)/1.2 var(--font-mono);letter-spacing:1ch;text-align:left;width:calc(13ch + 4px);max-width:100%;padding:12px 0 12px 1ch;
-  caret-color:var(--accent);background:repeating-linear-gradient(90deg,transparent 0 3px,var(--surface-2) 3px calc(2ch - 3px),transparent calc(2ch - 3px) 2ch) .5ch 50%/12ch calc(100% - 12px) no-repeat var(--bg)}
+  caret-color:var(--accent);background:repeating-linear-gradient(90deg,transparent 0 3px,var(--surface-2) 3px calc(2ch - 3px),transparent calc(2ch - 3px) 2ch) .5ch 50%/12ch calc(100% - 12px) no-repeat var(--field)}
 .otp::placeholder{color:var(--ink-faint);opacity:.45}
 .more{display:block;margin:2px 0 0;padding:12px 0;text-align:center;font-weight:600;font-size:var(--fs-14)}
 .fine{color:var(--ink-dim);font-size:var(--fs-14);margin:10px 0 0}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
-.row .t{font-size:var(--fs-14);font-weight:600}.row .s{font-size:var(--fs-14);color:var(--ink-dim)}
-.list{margin:0 0 8px;padding:0;list-style:none}
-footer{border-top:1px solid var(--line);padding-top:14px;margin-top:24px;color:var(--ink-faint);font-size:var(--fs-12);text-align:center}
-footer p{margin:0 0 10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.row .t{font-size:var(--fs-14);font-weight:600}.row .s{font-size:var(--fs-14);color:var(--ink-dim);text-wrap:pretty}.card>.row:first-child{padding-top:0}
+/* Rows of one kind sit in one panel (Apple Settings' grouped rows); inside a card they need no second panel. */
+.list{margin:0 0 14px;padding:3px 20px;list-style:none;border-radius:var(--r);background:var(--surface);box-shadow:var(--panel)}
+.fine+.list{margin-top:14px}.list:empty{display:none}:is(.card,.list) .list{margin:0 0 8px;padding:0;border-radius:0;background:none;box-shadow:none}
+.row .t a{display:inline-block;padding:4px 0}
+/* A form that asks for something is one panel too: its label, its field, its button. */
+main>form:has(>label .field){margin:0 0 14px;padding:8px 20px 20px;border-radius:var(--r);background:var(--surface);box-shadow:var(--panel)}
+main>form:has(>label .field)+form:has(>label .field){margin-top:14px}main>form:has(>label .field) .btn:not(.small){margin-top:12px}
+main>.btn+form:has(>label .field){margin-top:18px}
+/* A step of a log-in (no menu, one form) keeps a phone's width on a desktop. */
+@media (min-width:561px){.app:not(:has(>.nav))>main:has(>form>label .field){width:100%;max-width:28rem;margin:0 auto;padding:28px 0}}
+footer{margin-top:32px;color:var(--ink-faint);font-size:var(--fs-12);text-align:center}
+.app>footer{padding:18px 20px;border-radius:28px;background:var(--surface);box-shadow:var(--panel)}
+footer p{margin:0 0 10px;text-wrap:balance}
 .foot-row{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;color:var(--ink-dim);font-size:var(--fs-12)}
-.foot-row p{margin:0}.foot-row a{color:inherit}
+.foot-row p{margin:0}.foot-row a{color:inherit;display:inline-block;padding:4px 0}
+@media (min-width:700px){.foot-row{flex-direction:row;flex-wrap:wrap;justify-content:space-between;gap:8px 20px}}
 .sm{font-size:.6em;vertical-align:.6em;line-height:0;margin-left:.04em}
 /* For a shell whose language the page script picks (origin.333.eco): both languages are rendered, the html lang shows one. */
 html[lang=km] .l-en,html:not([lang=km]) .l-km{display:none!important}
@@ -88,13 +113,13 @@ html[lang=km] .l-en,html:not([lang=km]) .l-km{display:none!important}
 header.has-name{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
 header.has-name .head-end{justify-self:end}
 .app-name{font-weight:650;font-size:var(--fs-16);color:var(--ink);white-space:nowrap;text-decoration:none;text-align:center}
-@media (max-width:560px){header.has-name{grid-template-columns:auto auto;row-gap:6px}header.has-name .app-name{grid-row:2;grid-column:1/-1;justify-self:start;text-align:left}}
+@media (max-width:560px){.app>header{min-height:48px;padding:7px 9px 7px 16px}header.has-name{grid-template-columns:auto auto;row-gap:6px}header.has-name .app-name{grid-row:2;grid-column:1/-1;justify-self:start;text-align:left}}
 /* A662 (founder 2026-11-19: "small pill and switch if mobile", then "on desktop, the pill and the switch don't match"): the header's
    Log in / Log out pill and its language switch are ONE height in English and Khmer alike (Khmer's taller line made them 47 and 32):
    34px on a wider screen, 28px on a phone. */
 header .btn.head-btn{display:inline-flex;align-items:center;height:34px;padding:0 14px;font-size:var(--fs-14);line-height:1}header .seg{height:34px;padding:2px;align-items:stretch;font-size:var(--fs-14)}header .seg>span,header .seg>a,header .seg>button{display:inline-flex;align-items:center;padding:0 11px;line-height:1}
 @media (max-width:560px){header .btn.head-btn{height:28px;padding:0 11px;font-size:var(--fs-12)}header .seg{height:28px;padding:1px;font-size:var(--fs-12)}header .seg>span,header .seg>a,header .seg>button{padding:0 9px}}
-.nav{display:flex;gap:2px;margin:2px 0 10px;border-bottom:1px solid var(--line);overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.nav{display:flex;gap:4px;margin:10px 0 0;padding:3px 1px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .nav::-webkit-scrollbar{display:none}
 .nav{scroll-snap-type:x mandatory;padding-right:48px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent)}.nav a{scroll-snap-align:start}
 /* The › (theme.js adds it; founder 2026-11-20): pinned to the strip's right end, carrying the fade; with it the strip's own fade and end padding are off. */
@@ -107,17 +132,19 @@ header .btn.head-btn{display:inline-flex;align-items:center;height:34px;padding:
 @media (max-width:560px){header.has-name .app-name{display:none}.nav .nav-name{display:block}
   /* the name IS the way home on a phone: the Home tab right after it (a root address) is dropped there, and the name carries Home's
      current-page underline (reconciled 2026-11-20 at the founder's "Reconcile the three questions for me"; correctable) */
-  .nav .nav-name+a[href$="/"]{display:none}.nav .nav-name:has(+a[href$="/"][aria-current=page]){color:var(--ink);border-bottom-color:var(--accent)}}
+  .nav .nav-name+a[href$="/"]{display:none}.nav .nav-name:has(+a[href$="/"][aria-current=page]){color:var(--accent);background:var(--surface);box-shadow:0 0 0 1px var(--panel-line)}}
 @media (min-width:1024px){:root{--fs-title:var(--fs-40)}
-  .app:has(>.nav){max-width:62rem;display:grid;grid-template-columns:12.5rem minmax(0,1fr);grid-template-rows:auto 1fr auto;grid-template-areas:"head head" "nav main" "foot foot";column-gap:40px}
-  .app:has(>.nav)>header{grid-area:head}.app:has(>.nav)>header.has-name{grid-template-columns:12.5rem minmax(0,1fr) auto;column-gap:40px}.app:has(>.nav)>header.has-name .app-name{justify-self:start;text-align:left}.app:has(>.nav)>main{grid-area:main;min-width:0}.app:has(>.nav)>footer{grid-area:foot}
-  .app:has(>.nav)>.nav{grid-area:nav;flex-direction:column;align-self:start;position:sticky;top:20px;gap:2px;margin:12px 0 0;padding:0;border-bottom:0;overflow:visible;scroll-snap-type:none;-webkit-mask-image:none;mask-image:none}
-  .app:has(>.nav)>.nav .nav-more{display:none}.app:has(>.nav)>.nav a{white-space:normal;border-bottom:0;margin:0;border-left:2px solid transparent;border-radius:0 10px 10px 0;padding:9px 12px}
-  .app:has(>.nav)>.nav a[aria-current=page]{border-left-color:var(--accent);background:var(--wash)}.app:has(>.nav)>.nav a:hover{color:var(--ink)}}
-.nav a{padding:8px 11px;font-size:var(--fs-14);font-weight:600;color:var(--ink-dim);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
-.nav a[aria-current=page]{color:var(--ink);border-bottom-color:var(--accent)}
-.hero{text-align:center;padding:18px 0 6px}
-.cta-grid{display:grid;gap:12px}
+  .app:has(>.nav){max-width:68rem;padding:16px 24px 24px;display:grid;grid-template-columns:13rem minmax(0,1fr);grid-template-rows:auto 1fr auto;grid-template-areas:"head head" "nav main" "foot foot";column-gap:40px}
+  .app:has(>.nav)>header{grid-area:head}.app:has(>.nav)>header.has-name{grid-template-columns:calc(13rem - 20px) minmax(0,1fr) auto;column-gap:40px}.app:has(>.nav)>header.has-name .app-name{justify-self:start;text-align:left}.app:has(>.nav)>main{grid-area:main;min-width:0}.app:has(>.nav)>footer{grid-area:foot}
+  .app:has(>.nav)>.nav{grid-area:nav;flex-direction:column;align-self:start;position:sticky;top:20px;gap:4px;margin:26px 0 0;padding:0;overflow:visible;scroll-snap-type:none;-webkit-mask-image:none;mask-image:none}
+  .app:has(>.nav)>.nav .nav-more{display:none}.app:has(>.nav)>.nav a{white-space:normal;padding:11px 20px}
+  .app:has(>.nav)>.nav a:not([aria-current=page]):hover{color:var(--ink);background:var(--wash)}}
+.nav a{padding:8px 14px;font-size:var(--fs-14);font-weight:600;color:var(--ink-dim);text-decoration:none;border-radius:20px;white-space:nowrap}
+.nav a[aria-current=page]{color:var(--accent);background:var(--surface);box-shadow:0 0 0 1px var(--panel-line)}
+.hero{margin:26px 0 14px;padding:34px 24px;border-radius:32px;background:color-mix(in oklab,var(--accent) 11%,var(--surface));text-align:center}
+.hero h1{margin:0 0 8px}.hero>:last-child{margin-bottom:0}
+.cta-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr))}.cta-grid>.card{margin:0}
+@media (min-width:700px){.cta-grid>.card:last-child:nth-child(odd){grid-column:1/-1}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* read aloud, never drawn: a clipped 1px box, never off-screen (2026-11-20) — the wordmark's name "HeartBank®" rides in it */
 .mark{font-weight:600}
 .btn[aria-disabled=true],.btn:disabled{opacity:.6;pointer-events:none}

@@ -70,7 +70,9 @@ function prefetching(get: (p: string) => Promise<Uint8Array | null>, paths: stri
     return (p: string) => memo.get(p) ?? start(p);
 }
 const text = (b: Uint8Array) => new TextDecoder().decode(b);
-const head = (title: string, lede?: string) => h("div", {}, h("h1", {}, title), lede ? h("p", { class: "lede" }, lede) : null);
+const head = (title: string, lede?: string) => h("div", {}, h("h1", {}, ...whole(title)), lede ? h("p", { class: "lede" }, lede) : null);
+/** A name like B-Studio is one word: a title never breaks at its hyphen. The words are the same. */
+const whole = (s: string): Kid[] => s.split(/(\bB-[^\s]+)/).map((x, i) => (i % 2 ? h("span", { class: "ex-whole" }, x) : x));
 const card = (...kids: Kid[]) => h("div", { class: "card" }, ...kids);
 const blockLink = (height: number) => link(`https://mempool.space/block/${height}`, say(`Block ${n(height)}`, `ប្លុក ${n(height)}`));
 const source = (url: string) => link(url, say("Source", "ប្រភព"));
@@ -310,13 +312,13 @@ async function bmailPage() {
 }
 async function originPage() {
     const title = head(say("Records", "កំណត់ត្រា"), say("A public log of what people chose to sign. It only ever grows, and every entry below was checked in your browser just now.", "កំណត់ហេតុសាធារណៈនៃអ្វីដែលមនុស្សបានជ្រើសរើសចុះហត្ថលេខា។ វាគ្រាន់តែកើនឡើង ហើយកំណត់ត្រានីមួយៗខាងក្រោមត្រូវបានពិនិត្យក្នុងកម្មវិធីរុករករបស់អ្នកមុននេះបន្តិច។"));
-    view.replaceChildren(title, card(h("p", { role: "status" }, say("Reading and checking the public log…", "កំពុងអាន និងពិនិត្យកំណត់ហេតុសាធារណៈ…"))));
+    view.replaceChildren(h("section", { class: "hero" }, title), card(h("p", { role: "status" }, say("Reading and checking the public log…", "កំពុងអាន និងពិនិត្យកំណត់ហេតុសាធារណៈ…"))));
     const l = await readLog();
     if (route().name !== "origin") return;
-    if (!l.ok) { view.replaceChildren(title, card(leg(false, say("This log didn't pass its check", "កំណត់ហេតុនេះមិនបានឆ្លងការពិនិត្យទេ"), say("Or it can't be read right now. So nothing from it is shown. ", "ឬមិនអាចអានបានឥឡូវនេះ។ ដូច្នេះគ្មានអ្វីពីវាត្រូវបានបង្ហាញទេ។ "), h("span", { class: "ex-mono" }, l.why ?? "")))); return; }
+    if (!l.ok) { view.replaceChildren(h("section", { class: "hero" }, title), card(leg(false, say("This log didn't pass its check", "កំណត់ហេតុនេះមិនបានឆ្លងការពិនិត្យទេ"), say("Or it can't be read right now. So nothing from it is shown. ", "ឬមិនអាចអានបានឥឡូវនេះ។ ដូច្នេះគ្មានអ្វីពីវាត្រូវបានបង្ហាញទេ។ "), h("span", { class: "ex-mono" }, l.why ?? "")))); return; }
     const withdrawn = withdrawnOf(l), recs = l.entries.filter((e) => e.t === "record").reverse(), page = recs.slice(0, shown), revokes = l.entries.filter((e) => e.t === "revoke").reverse();
     const stamped = [...new Set([...(l.stamps.tsa ?? []), ...(l.stamps.ots ?? [])])].filter((s) => s > 0).sort((a, b) => b - a).slice(0, 12);
-    view.replaceChildren(title, searchBox(l), results() ?? h("span", {}),
+    view.replaceChildren(h("section", { class: "hero" }, title, searchBox(l)), results() ?? h("span", {}),
         card(leg(true, say(`${count(l.size, "entry", "entries")}, all checked`, `${n(l.size)} ធាតុ បានពិនិត្យទាំងអស់`), say("The log's signature, its tree, and each entry's signature were checked in your browser. ", "ហត្ថលេខារបស់កំណត់ហេតុ មែកធាងរបស់វា និងហត្ថលេខារបស់ធាតុនីមួយៗត្រូវបានពិនិត្យក្នុងកម្មវិធីរុករករបស់អ្នក។ "), source(viewHref(`${LOG}checkpoint`)))),
         card(h("h2", {}, say("Records, newest first", "កំណត់ត្រា ថ្មីបំផុតមុន")), h("div", { class: "ex-scroll" }, h("table", { class: "ex-table" },
             h("thead", {}, h("tr", {}, h("th", {}, "#"), h("th", {}, say("Signed (UTC)", "បានចុះហត្ថលេខា (UTC)")), h("th", {}, say("How it was made", "របៀបបង្កើត")), h("th", {}, say("File fingerprint", "ស្នាមម្រាមដៃឯកសារ")))),
